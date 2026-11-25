@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const HealthRecord = require('../models/HealthRecord');
 const Member = require('../models/Member');
 const { protect } = require('../middleware/auth');
@@ -16,7 +17,12 @@ router.get('/', protect, async (req, res) => {
       filter.familyId = req.userFamilyId;
     }
 
-    if (memberId) filter.memberId = memberId;
+    if (memberId) {
+      if (!mongoose.Types.ObjectId.isValid(memberId)) {
+        return res.status(400).json({ success: false, message: 'Invalid memberId format' });
+      }
+      filter.memberId = memberId;
+    }
     if (type) filter.type = type;
 
     const records = await HealthRecord.find(filter).sort({ createdAt: -1 });
