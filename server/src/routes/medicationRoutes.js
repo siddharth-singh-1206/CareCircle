@@ -202,7 +202,27 @@ router.put('/:id', protect, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot modify another family\'s medication' });
     }
 
-    medication = await Medication.findByIdAndUpdate(req.params.id, req.body, {
+    const allowedFields = [
+      'medicineName',
+      'dosage',
+      'frequency',
+      'timingSlots',
+      'foodRelation',
+      'purpose',
+      'prescribedBy',
+      'startDate',
+      'endDate',
+      'stockLeft',
+      'isActive',
+    ];
+    const updates = {};
+    for (const field of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(req.body, field) && req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    }
+
+    medication = await Medication.findByIdAndUpdate(req.params.id, updates, {
       new: true,
       runValidators: true,
     });

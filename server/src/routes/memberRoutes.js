@@ -123,7 +123,26 @@ router.put('/:id', protect, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot modify members of another family' });
     }
 
-    member = await Member.findByIdAndUpdate(req.params.id, req.body, {
+    const allowedFields = [
+      'fullName',
+      'dateOfBirth',
+      'gender',
+      'relation',
+      'bloodGroup',
+      'avatar',
+      'emergencyContact',
+      'primaryDoctor',
+      'insuranceInfo',
+      'isEmergencyEnabled',
+    ];
+    const updates = {};
+    for (const field of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(req.body, field) && req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    }
+
+    member = await Member.findByIdAndUpdate(req.params.id, updates, {
       new: true,
       runValidators: true,
     });
