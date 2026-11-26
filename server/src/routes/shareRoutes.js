@@ -131,9 +131,19 @@ router.get('/doctor/:token', async (req, res) => {
       return res.status(403).json({ success: false, message: 'Access has been revoked by the family' });
     }
 
-    if (new Date() > grant.expiresAt) {
-      grant.status = 'expired';
-      await grant.save();
+    if (grant.status === 'rejected') {
+      return res.status(403).json({ success: false, message: 'Access request was declined' });
+    }
+
+    if (grant.status === 'pending') {
+      return res.status(403).json({ success: false, message: 'Access grant is pending acceptance' });
+    }
+
+    if (grant.status === 'expired' || new Date() > grant.expiresAt) {
+      if (grant.status !== 'expired') {
+        grant.status = 'expired';
+        await grant.save();
+      }
       return res.status(403).json({ success: false, message: 'Access grant has expired' });
     }
 
@@ -215,6 +225,10 @@ router.get('/doctor/:token', async (req, res) => {
       if (permitted.includes('prescriptions')) cats.push('Prescription');
       if (permitted.includes('lab_reports')) cats.push('Lab Report', 'Scan/X-Ray');
       docFilter.category = { $in: cats };
+
+      if (Array.isArray(grant.permittedDocuments) && grant.permittedDocuments.length > 0) {
+        docFilter._id = { $in: grant.permittedDocuments };
+      }
 
       promises.push(
         Document.find(docFilter).sort({ recordDate: -1 }).then((docs) => {
