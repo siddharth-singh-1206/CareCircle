@@ -45,16 +45,37 @@ export default function Sidebar() {
     }
   })();
 
+  const dueDosesCount = (() => {
+    try {
+      const savedDoses = JSON.parse(localStorage.getItem('carecircle_member_doses') || '{}');
+      return Object.values(savedDoses).reduce((total, doseArr) => {
+        if (!Array.isArray(doseArr)) return total;
+        return total + doseArr.filter((d) => d.status === 'pending').length;
+      }, 0);
+    } catch (e) {
+      return 0;
+    }
+  })();
+
   const familyNavItems = [
     { name: 'Dashboard', to: '/', icon: LayoutDashboard },
-    { name: 'Family Members', to: '/members', icon: Users, badge: '4' },
-    { name: 'Medicines', to: '/medications', icon: Pill, badge: '2 due' },
+    {
+      name: 'Family Members',
+      to: '/members',
+      icon: Users,
+      badge: members && members.length > 0 ? String(members.length) : '',
+    },
+    {
+      name: 'Medicines',
+      to: '/medications',
+      icon: Pill,
+      badge: dueDosesCount > 0 ? `${dueDosesCount} due` : '',
+    },
     { name: 'Documents', to: '/documents', icon: Folder },
     {
       name: 'Find Doctors',
       to: '/doctors',
       icon: Stethoscope,
-      badge: '5 Verified',
     },
   ];
 
