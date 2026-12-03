@@ -37,7 +37,7 @@ export default function SetupChecklist({ steps, userId, firstName }) {
       </div>
 
       <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
-        <div className="h-full rounded-full bg-brand-600 transition-[width] duration-500" style={{ width: `${(done / steps.length) * 100}%` }} />
+        <div className="h-full rounded-full bg-brand-600 meter-fill transition-[width] duration-500" style={{ width: `${(done / steps.length) * 100}%` }} />
       </div>
 
       <ol className="space-y-1">

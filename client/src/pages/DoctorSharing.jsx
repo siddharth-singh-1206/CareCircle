@@ -289,7 +289,7 @@ export default function DoctorSharing() {
             aria-valuemax={100}
             aria-valuenow={Math.round(left * 100)}
           >
-            <div className="h-full rounded-full bg-brand-600" style={{ width: `${left * 100}%` }} />
+            <div className="h-full rounded-full bg-brand-600 meter-fill" style={{ width: `${left * 100}%` }} />
           </div>
         )}
 

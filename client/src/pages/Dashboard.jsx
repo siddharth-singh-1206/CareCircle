@@ -515,7 +515,7 @@ export default function Dashboard() {
                 </div>
                 {s.total > 0 && (
                   <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
-                    <div className={`h-full rounded-full ${pct === 100 ? 'bg-emerald-600' : tone.dot}`} style={{ width: `${pct}%` }} />
+                    <div className={`h-full rounded-full meter-fill ${pct === 100 ? 'bg-emerald-600' : tone.dot}`} style={{ width: `${pct}%` }} />
                   </div>
                 )}
               </button>

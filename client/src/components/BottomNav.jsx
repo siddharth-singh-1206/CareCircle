@@ -37,7 +37,7 @@ export default function BottomNav() {
         >
           {({ isActive }) => (
             <>
-              {isActive && !danger && <span className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-brand-600" aria-hidden="true" />}
+              {isActive && !danger && <span className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-brand-600 meter-fill" aria-hidden="true" />}
               <span className="relative">
                 <Icon className="w-6 h-6" strokeWidth={isActive ? 2.25 : 1.75} />
                 {count > 0 && (

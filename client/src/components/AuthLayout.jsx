@@ -10,7 +10,7 @@ const CircleArt = () => {
   const cy = 130;
   const r = 92;
   return (
-    <svg viewBox="0 0 260 260" className="w-56 h-56 xl:w-64 xl:h-64" aria-hidden="true">
+    <svg viewBox="0 0 260 260" className="w-56 h-56 xl:w-64 xl:h-64 mono-art" aria-hidden="true">
       <circle cx={cx} cy={cy} r={r} fill="none" stroke="#2F6B6B" strokeWidth="2" strokeDasharray="4 8" />
       {colours.map((c, i) => {
         const a = (Math.PI * 2 * i) / colours.length - Math.PI / 2;
