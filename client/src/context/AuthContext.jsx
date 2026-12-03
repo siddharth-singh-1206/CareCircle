@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import api from '../services/api';
+import { setMemberOrder } from '../components/MemberAvatar';
 
 const AuthContext = createContext();
 
@@ -22,6 +23,8 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => (localStorage.getItem(TOKEN_KEY) ? readSavedUser() : null));
   const [family, setFamily] = useState(null);
   const [members, setMembers] = useState([]);
+  // Member colours follow family order; set before children render so every page agrees.
+  setMemberOrder(members);
   const [selectedMember, setSelectedMember] = useState(null);
   const [loading, setLoading] = useState(true);
 

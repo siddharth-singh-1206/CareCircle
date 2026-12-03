@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { HeartHandshake, UserPlus, AlertCircle, Stethoscope, Users, CheckCircle2 } from 'lucide-react';
 import usePageTitle from '../hooks/usePageTitle';
+import AuthLayout from '../components/AuthLayout';
 
 const COMMON_SPECIALTIES = [
   'Cardiology (Heart & Vascular)',
@@ -69,16 +70,16 @@ export default function Register() {
   if (!authLoading && user) return <Navigate to={user.role === 'doctor' ? '/doctor' : '/'} replace />;
 
   return (
-    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl p-8 max-w-md w-full shadow-pop space-y-6">
+    <AuthLayout>
+      <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full border border-line space-y-6">
         
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-brand-900 text-white flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-brand-900 text-white flex items-center justify-center mx-auto lg:hidden">
             {role === 'doctor' ? (
-              <Stethoscope className="w-6 h-6 text-brand-500" />
+              <Stethoscope className="w-6 h-6 text-brand-300" />
             ) : (
-              <HeartHandshake className="w-6 h-6 text-brand-500" />
+              <HeartHandshake className="w-6 h-6 text-brand-300" />
             )}
           </div>
           <h1 className="text-2xl font-bold text-brand-900 tracking-tight">
@@ -105,7 +106,7 @@ export default function Register() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Users className="w-4 h-4 text-brand-500" />
+            <Users className="w-4 h-4 text-brand-700" />
             <span>Family account</span>
           </button>
           <button
@@ -120,7 +121,7 @@ export default function Register() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Stethoscope className="w-4 h-4 text-brand-500" />
+            <Stethoscope className="w-4 h-4 text-brand-700" />
             <span>Doctor profile</span>
           </button>
         </div>
@@ -271,7 +272,7 @@ export default function Register() {
             disabled={loading}
             className="w-full py-3 bg-brand-900 hover:bg-brand-800 text-white rounded-xl font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
-            <UserPlus className="w-4 h-4 text-brand-500" />
+            <UserPlus className="w-4 h-4 text-brand-300" />
             {loading
               ? 'Creating Profile...'
               : role === 'doctor'
@@ -288,6 +289,6 @@ export default function Register() {
         </div>
 
       </div>
-    </div>
+    </AuthLayout>
   );
 }

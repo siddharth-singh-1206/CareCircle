@@ -21,6 +21,7 @@ import Skeleton from './Skeleton';
 import { useDialog } from './Dialog';
 import useModal from '../hooks/useModal';
 import { labelOf } from '../utils/format';
+import MemberAvatar from './MemberAvatar';
 
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
 
@@ -323,9 +324,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
         {/* Header */}
         <div className="bg-brand-900 text-white p-5 sm:p-6 flex items-start justify-between gap-4 shrink-0">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 flex items-center justify-center text-xl font-bold shrink-0">
-              {initials(m.fullName)}
-            </div>
+            <MemberAvatar member={m} size="xl" className="ring-4 ring-white/15" />
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-xl sm:text-2xl font-bold tracking-tight">{m.fullName}</h2>

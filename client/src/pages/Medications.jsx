@@ -24,6 +24,7 @@ import Skeleton from '../components/Skeleton';
 import useModal from '../hooks/useModal';
 import { fmtTime, fmtClock, labelOf } from '../utils/format';
 import usePageTitle from '../hooks/usePageTitle';
+import MemberAvatar, { memberTone } from '../components/MemberAvatar';
 
 export const SLOTS = ['Morning', 'Afternoon', 'Evening', 'Night'];
 const SLOT_ICON = { Morning: Sunrise, Afternoon: Sun, Evening: Sunset, Night: Moon };
@@ -370,6 +371,7 @@ export default function Medications() {
                               {d.time && <span className="text-sm tabular-nums text-slate-600 whitespace-nowrap">{fmtTime(d.time)}</span>}
                             </div>
                             <span className="text-xs text-slate-500">
+                              <span className={`inline-block w-2 h-2 rounded-full mr-1.5 align-middle ${memberTone(d.member).dot}`} aria-hidden="true" />
                               {d.dosage} • {d.member?.fullName}
                               {d.foodRelation && d.foodRelation !== 'Anytime' ? ` • ${labelOf(d.foodRelation)}` : ''}
                             </span>
@@ -436,8 +438,11 @@ export default function Medications() {
             return (
               <section key={member._id} className="bg-white rounded-2xl p-5 sm:p-6 space-y-3 border border-line">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-base font-semibold text-slate-900">
-                    {member.fullName} <span className="text-slate-500 font-medium">• {member.relation}</span>
+                  <h2 className="flex items-center gap-2.5 text-lg font-semibold text-slate-900">
+                    <MemberAvatar member={member} size="sm" />
+                    <span>
+                      {member.fullName} <span className="text-base text-slate-500 font-normal">• {member.relation}</span>
+                    </span>
                   </h2>
                   <span className="text-xs font-semibold text-slate-500">
                     {list.filter((x) => x.isActive).length} active

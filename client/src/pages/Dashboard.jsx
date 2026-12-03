@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Pill,
   Users,
+  Check,
+  Sunrise,
+  Sun,
+  Sunset,
+  Moon,
   Share2,
   CheckCircle2,
-  Circle,
   XCircle,
   MessageSquare,
   PackageOpen,
@@ -16,8 +19,9 @@ import {
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import MemberHealthModal from '../components/MemberHealthModal';
-import { getAgeYears, getInitials } from './FamilyMembers';
-import { localDate } from './Medications';
+import { getAgeYears } from './FamilyMembers';
+import { localDate, SLOTS } from './Medications';
+import MemberAvatar, { memberTone } from '../components/MemberAvatar';
 import SeverityLabel from '../components/SeverityLabel';
 import Skeleton from '../components/Skeleton';
 import { fmtDateTime, fmtTime, labelOf } from '../utils/format';
@@ -34,46 +38,43 @@ const greeting = () => {
   return 'Good evening';
 };
 
-// Tiles stay quiet at rest and only take a colour when the number needs you:
-// amber = something to restock or answer, green = today's doses all done.
-const TILE_TONES = {
-  calm: { tile: 'bg-white border-line hover:border-brand-300', icon: 'bg-brand-50 text-brand-700', hint: 'text-slate-600' },
-  amber: { tile: 'bg-amber-50 border-amber-300 hover:border-amber-400', icon: 'bg-amber-100 text-amber-800', hint: 'text-amber-900 font-semibold' },
-  done: { tile: 'bg-white border-line hover:border-brand-300', icon: 'bg-emerald-50 text-emerald-700', hint: 'text-emerald-800 font-semibold' },
-};
-
-const Stat = ({ icon: Icon, label, value, hint, to, tone = 'calm', progress = null }) => {
-  const t = TILE_TONES[tone] || TILE_TONES.calm;
+// Today's progress as a ring: teal while doses are due, green when all are taken.
+const DoseRing = ({ taken, total }) => {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  const pct = total ? taken / total : 0;
+  const done = total > 0 && taken === total;
   return (
-    <Link to={to} className={`rounded-2xl p-5 border transition-colors flex flex-col gap-3 ${t.tile}`}>
-      <div className="flex items-start gap-3">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${t.icon}`}>
-          <Icon className="w-5 h-5" />
-        </div>
-        <div className="min-w-0">
-          <span className="text-sm text-slate-600 block">{label}</span>
-          <div className="text-2xl font-bold text-slate-900 leading-tight tabular-nums">{value}</div>
-          {hint && <span className={`text-sm ${t.hint}`}>{hint}</span>}
-        </div>
+    <div className="relative w-20 h-20 shrink-0" role="img" aria-label={total ? `${taken} of ${total} doses taken` : 'No doses today'}>
+      <svg viewBox="0 0 80 80" className="w-20 h-20 -rotate-90">
+        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="8" className="stroke-slate-100" />
+        <circle
+          cx="40"
+          cy="40"
+          r={r}
+          fill="none"
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - pct)}
+          className={`transition-[stroke-dashoffset] duration-500 ${done ? 'stroke-emerald-600' : 'stroke-brand-600'}`}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+        {done ? (
+          <Check className="w-7 h-7 text-emerald-700" />
+        ) : (
+          <>
+            <span className="text-xl font-bold text-slate-900 tabular-nums">{taken}</span>
+            <span className="text-xs text-slate-600 tabular-nums">of {total}</span>
+          </>
+        )}
       </div>
-      {progress !== null && (
-        <div
-          className="h-2 rounded-full bg-slate-100 overflow-hidden"
-          role="progressbar"
-          aria-label={label}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progress}
-        >
-          <div
-            className={`h-full rounded-full transition-[width] duration-300 ${progress === 100 ? 'bg-emerald-600' : 'bg-brand-600'}`}
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      )}
-    </Link>
+    </div>
   );
 };
+
+const SLOT_ICONS = { Morning: Sunrise, Afternoon: Sun, Evening: Sunset, Night: Moon };
 
 export default function Dashboard() {
   usePageTitle('Dashboard');
@@ -155,7 +156,6 @@ export default function Dashboard() {
   );
   const declined = grants.filter((g) => g.status === 'rejected').slice(0, 2);
   const awaitingDoctor = activeGrants.filter((g) => g.status === 'pending');
-  const dosePct = schedule.length ? Math.round((taken / schedule.length) * 100) : null;
 
   const perMember = useMemo(() => {
     const map = {};
@@ -197,123 +197,159 @@ export default function Dashboard() {
     );
   }
 
+  const memberOf = (m) => {
+    const id = String(m?._id || m || '');
+    return members?.find((x) => String(x._id) === id) || (typeof m === 'object' ? m : { _id: id });
+  };
+  const bySlot = SLOTS.map((slot) => ({ slot, doses: schedule.filter((d) => d.slot === slot) })).filter((g) => g.doses.length);
+  const allDone = schedule.length > 0 && pending.length === 0;
+
   return (
     <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
-      <div>
-        <span className="text-base text-slate-600">
-          {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
-        </span>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          {greeting()}
-          {firstName ? `, ${firstName}` : ''}
-        </h1>
-      </div>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-base text-slate-600">
+            {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            {greeting()}
+            {firstName ? `, ${firstName}` : ''}
+          </h1>
+        </div>
+        {/* The circle: everyone you look after, at a glance */}
+        <div className="flex items-center -space-x-2" aria-label={`${members?.length || 0} family members`}>
+          {(members || []).slice(0, 6).map((m) => (
+            <button
+              key={m._id}
+              type="button"
+              onClick={() => setOpenMember(m)}
+              className="rounded-full ring-[3px] ring-canvas hover:-translate-y-0.5 transition-transform cursor-pointer"
+              title={m.fullName}
+              aria-label={`Open ${m.fullName}`}
+            >
+              <MemberAvatar member={m} size="md" />
+            </button>
+          ))}
+        </div>
+      </header>
 
-      {loadError && <div className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
+      {loadError && <div className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-50 text-amber-900">{loadError}</div>}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Stat
-          icon={schedule.length && !pending.length ? CheckCircle2 : Pill}
-          label="Today's doses"
-          value={schedule.length ? `${taken} of ${schedule.length}` : '—'}
-          hint={schedule.length ? (pending.length ? `${pending.length} still due` : 'All taken') : 'No doses scheduled'}
-          to="/medications"
-          tone={schedule.length && !pending.length ? 'done' : 'calm'}
-          progress={dosePct}
-        />
-        <Stat icon={Users} label="Family members" value={members?.length || 0} to="/members" />
-        <Stat
-          icon={Share2}
-          label="Shared with doctors"
-          value={activeGrants.length}
-          hint={awaitingDoctor.length ? `${awaitingDoctor.length} waiting for a reply` : activeGrants.length ? 'All answered' : 'Nothing shared'}
-          to="/doctor-sharing"
-        />
-        <Stat
-          icon={PackageOpen}
-          label="Need refill"
-          value={lowStock.length}
-          hint={lowStock.length ? `${LOW_STOCK} or fewer doses left` : 'Stock is fine'}
-          to="/medications"
-          tone={lowStock.length ? 'amber' : 'calm'}
-        />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Today's doses */}
-        <section className="lg:col-span-2 bg-white rounded-2xl p-5 space-y-3 border border-line">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900">Today's medicines</h2>
-            <Link to="/medications" className="text-xs font-semibold text-brand-600 flex items-center gap-0.5">
-              All medicines <ChevronRight className="w-3.5 h-3.5" />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        {/* Today: the day's doses from morning to night */}
+        <section className="lg:col-span-2 bg-white rounded-2xl border border-line overflow-hidden" aria-labelledby="today-heading">
+          <div className="p-5 sm:p-6 flex items-center gap-5 border-b border-line">
+            <DoseRing taken={taken} total={schedule.length} />
+            <div className="min-w-0 flex-1">
+              <h2 id="today-heading" className="text-xl font-bold text-slate-900">
+                Today's medicines
+              </h2>
+              <p className={`text-base ${allDone ? 'text-emerald-800 font-semibold' : 'text-slate-600'}`}>
+                {loading
+                  ? 'Loading…'
+                  : schedule.length === 0
+                  ? 'Nothing scheduled today.'
+                  : allDone
+                  ? 'Every dose is taken. Well done.'
+                  : `${pending.length} of ${schedule.length} still to give`}
+              </p>
+            </div>
+            <Link to="/medications" className="hidden sm:inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline shrink-0">
+              All medicines <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
-          {doseError && <p className="text-sm text-rose-700 font-semibold">{doseError}</p>}
+
+          {doseError && <p className="px-6 pt-4 text-sm text-red-700 font-semibold">{doseError}</p>}
+
           {loading ? (
-            <Skeleton rows={4} />
+            <div className="p-6">
+              <Skeleton rows={4} />
+            </div>
           ) : schedule.length === 0 ? (
-            <p className="text-sm text-slate-500">
-              No doses scheduled for today.{' '}
-              <Link to="/medications" className="font-semibold text-brand-600">
+            <div className="p-6 text-base text-slate-600">
+              No doses are scheduled for today.{' '}
+              <Link to="/medications" className="font-semibold text-brand-700 hover:underline">
                 Add a medicine
               </Link>
-            </p>
+            </div>
           ) : (
-            <div className="divide-y divide-slate-100">
-              {schedule.map((d) => {
-                const key = `${d.medicationId}-${d.slot}`;
+            <ol className="p-3 sm:p-4">
+              {bySlot.map(({ slot, doses }) => {
+                const Icon = SLOT_ICONS[slot];
                 return (
-                  <div key={key} className="py-2.5 flex items-center gap-3">
-                    {d.status === 'taken' ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                    ) : d.status === 'missed' || d.status === 'skipped' ? (
-                      <XCircle className="w-5 h-5 text-rose-500 shrink-0" />
-                    ) : (
-                      <Circle className="w-5 h-5 text-slate-300 shrink-0" />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-slate-900">
-                        {d.medicineName} <span className="font-normal text-slate-500">{d.dosage}</span>
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        {memberName(d.member)} • {d.slot}
-                        {d.time ? ` ${fmtTime(d.time)}` : ''}
-                        {d.foodRelation && d.foodRelation !== 'Anytime' ? ` • ${labelOf(d.foodRelation)}` : ''}
-                      </div>
-                    </div>
-                    {d.status === 'pending' ? (
-                      <div className="flex gap-1.5 shrink-0">
-                        <button
-                          disabled={busyDose === key}
-                          onClick={() => markDose(d, 'taken')}
-                          className="px-2.5 py-1 rounded-lg bg-brand-900 hover:bg-brand-800 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
-                        >
-                          Taken
-                        </button>
-                        <button
-                          disabled={busyDose === key}
-                          onClick={() => markDose(d, 'missed')}
-                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold cursor-pointer"
-                        >
-                          Missed
-                        </button>
-                      </div>
-                    ) : (
-                      <span className={`text-xs font-semibold shrink-0 ${d.status === 'taken' ? 'text-emerald-700' : 'text-rose-600'}`}>
-                        {d.status === 'taken' ? 'Taken' : 'Missed'}
-                      </span>
-                    )}
-                  </div>
+                  <li key={slot} className="relative sm:pl-10 pb-2 last:pb-0">
+                    {/* timeline rail */}
+                    <span className="hidden sm:block absolute left-[19px] top-9 bottom-0 w-px bg-line" aria-hidden="true" />
+                    <span className="hidden sm:flex absolute left-2 top-2 w-6 h-6 rounded-full bg-brand-50 text-brand-700 items-center justify-center" aria-hidden="true">
+                      <Icon className="w-3.5 h-3.5" />
+                    </span>
+                    <h3 className="text-sm font-semibold text-slate-700 pt-2.5 pb-1 px-2.5 sm:px-0">{slot}</h3>
+                    <ul className="space-y-1">
+                      {doses.map((d) => {
+                        const key = `${d.medicationId}-${d.slot}`;
+                        const who = memberOf(d.member);
+                        return (
+                          <li
+                            key={key}
+                            className={`flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 p-2.5 rounded-xl ${d.status === 'taken' ? 'bg-emerald-50/60' : 'hover:bg-slate-50'}`}
+                          >
+                            <MemberAvatar member={who} name={memberName(d.member)} size="sm" />
+                            <div className="min-w-0 flex-1">
+                              <div className={`text-base font-semibold leading-snug ${d.status === 'taken' ? 'text-slate-500 line-through decoration-slate-300' : 'text-slate-900'}`}>
+                                {d.medicineName} <span className="font-normal text-slate-500 no-underline">{d.dosage}</span>
+                              </div>
+                              <div className="text-sm text-slate-600">
+                                {memberName(d.member).split(' ')[0]}
+                                {d.time ? ` • ${fmtTime(d.time)}` : ''}
+                                {d.foodRelation && d.foodRelation !== 'Anytime' ? ` • ${labelOf(d.foodRelation)}` : ''}
+                              </div>
+                            </div>
+                            {d.status === 'pending' ? (
+                              <div className="flex gap-1.5 shrink-0 w-full sm:w-auto pl-11 sm:pl-0">
+                                <button
+                                  type="button"
+                                  disabled={busyDose === key}
+                                  onClick={() => markDose(d, 'taken')}
+                                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-brand-900 hover:bg-brand-800 disabled:opacity-60 text-white text-sm font-semibold cursor-pointer"
+                                  aria-label={`Mark ${d.medicineName} for ${memberName(d.member)} as taken`}
+                                >
+                                  <Check className="w-4 h-4" /> Taken
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyDose === key}
+                                  onClick={() => markDose(d, 'missed')}
+                                  className="px-3 py-2 rounded-lg bg-white border border-line hover:bg-slate-50 text-slate-700 text-sm font-semibold cursor-pointer"
+                                  aria-label={`Mark ${d.medicineName} for ${memberName(d.member)} as missed`}
+                                >
+                                  Missed
+                                </button>
+                              </div>
+                            ) : (
+                              <span
+                                className={`inline-flex items-center gap-1 text-sm font-semibold shrink-0 ${
+                                  d.status === 'taken' ? 'text-emerald-800' : 'text-slate-600'
+                                }`}
+                              >
+                                {d.status === 'taken' ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
+                                {d.status === 'taken' ? 'Taken' : 'Missed'}
+                              </span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
           )}
         </section>
 
         {/* Things to act on, then allergies to keep in mind */}
         <section className="bg-white rounded-2xl p-5 space-y-4 border border-line">
           <div className="space-y-3">
-            <h2 className="text-base font-semibold text-slate-900">Needs attention</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Needs attention</h2>
             {lowStock.length === 0 && declined.length === 0 && awaitingDoctor.length === 0 ? (
               <p className="text-sm text-slate-600 flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> Nothing to do right now.
@@ -338,10 +374,7 @@ export default function Dashboard() {
                 ))}
                 {awaitingDoctor.map((g) => (
                   <li key={g._id}>
-                    <Link
-                      to="/doctor-sharing"
-                      className="flex items-start gap-2.5 p-3 rounded-xl border border-line hover:border-brand-300 text-sm"
-                    >
+                    <Link to="/doctor-sharing" className="flex items-start gap-2.5 p-3 rounded-xl border border-line hover:border-brand-300 text-sm">
                       <Share2 className="w-4 h-4 text-brand-700 shrink-0 mt-0.5" />
                       <span className="min-w-0">
                         <strong className="block text-slate-900">Waiting for {g.doctorName}</strong>
@@ -352,10 +385,7 @@ export default function Dashboard() {
                 ))}
                 {declined.map((g) => (
                   <li key={g._id}>
-                    <Link
-                      to="/doctor-sharing"
-                      className="flex items-start gap-2.5 p-3 rounded-xl border border-line hover:border-brand-300 text-sm"
-                    >
+                    <Link to="/doctor-sharing" className="flex items-start gap-2.5 p-3 rounded-xl border border-line hover:border-brand-300 text-sm">
                       <XCircle className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
                       <span className="min-w-0">
                         <strong className="block text-slate-900">{g.doctorName} declined</strong>
@@ -376,8 +406,9 @@ export default function Dashboard() {
               <h3 className="text-sm font-semibold text-slate-900">Serious allergies</h3>
               <ul className="divide-y divide-line">
                 {criticalAllergies.map((a) => (
-                  <li key={a._id} className="py-2 flex items-start justify-between gap-3 text-sm">
-                    <span className="min-w-0">
+                  <li key={a._id} className="py-2 flex items-center gap-3 text-sm">
+                    <MemberAvatar member={memberOf(a.memberId)} name={memberName(a.memberId)} size="xs" />
+                    <span className="min-w-0 flex-1">
                       <span className="block font-semibold text-slate-900">{a.title}</span>
                       <span className="block text-slate-600">{memberName(a.memberId)}</span>
                     </span>
@@ -390,54 +421,57 @@ export default function Dashboard() {
 
           <Link
             to={members?.[0]?.emergencyCode ? `/emergency/${members[0].emergencyCode}` : '/members'}
-            className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold"
+            className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-base font-semibold"
           >
-            <Siren className="w-4 h-4" /> Emergency profile
+            <Siren className="w-5 h-5" /> Emergency profile
           </Link>
         </section>
       </div>
 
-      {/* Members */}
-      <section className="space-y-3">
+      {/* Your circle */}
+      <section className="space-y-3" aria-labelledby="circle-heading">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-900">Family</h2>
-          <Link to="/members" className="text-xs font-semibold text-brand-600 flex items-center gap-0.5">
-            Manage <ChevronRight className="w-3.5 h-3.5" />
+          <h2 id="circle-heading" className="text-lg font-semibold text-slate-900">
+            Your circle
+          </h2>
+          <Link to="/members" className="text-sm font-semibold text-brand-700 flex items-center gap-0.5 hover:underline">
+            Manage <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {(members || []).map((m) => {
             const s = perMember[String(m._id)] || { total: 0, taken: 0, allergies: 0, conditions: 0 };
             const age = getAgeYears(m.dateOfBirth);
+            const tone = memberTone(m);
+            const pct = s.total ? Math.round((s.taken / s.total) * 100) : 0;
             return (
               <button
                 key={m._id}
+                type="button"
                 onClick={() => setOpenMember(m)}
-                className="bg-white rounded-2xl p-4 hover:border-brand-300 transition-shadow text-left space-y-3 cursor-pointer border border-line"
+                className={`bg-white rounded-2xl p-4 text-left space-y-3 cursor-pointer border border-line border-t-4 ${tone.bar} hover:shadow-pop transition-shadow`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-brand-50 text-brand-600 font-semibold flex items-center justify-center text-sm shrink-0">
-                    {getInitials(m.fullName)}
-                  </div>
+                  <MemberAvatar member={m} size="lg" />
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-slate-900 truncate">{m.fullName}</div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-base font-semibold text-slate-900 truncate">{m.fullName}</div>
+                    <div className="text-sm text-slate-600">
                       {[m.relation, age !== null && age !== undefined ? `${age} yrs` : null, m.bloodGroup && m.bloodGroup !== 'Unknown' ? m.bloodGroup : null]
                         .filter(Boolean)
                         .join(' • ')}
                     </div>
                   </div>
                 </div>
-                <div className="text-xs text-slate-600 space-y-0.5">
-                  <div>{s.total ? `Doses today: ${s.taken}/${s.total}` : 'No doses today'}</div>
+                <div className="text-sm text-slate-600 space-y-0.5">
+                  <div>{s.total ? `Doses today: ${s.taken} of ${s.total}` : 'No doses today'}</div>
                   <div>
                     {s.allergies} {s.allergies === 1 ? 'allergy' : 'allergies'} • {s.conditions}{' '}
                     {s.conditions === 1 ? 'condition' : 'conditions'}
                   </div>
                 </div>
                 {s.total > 0 && (
-                  <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full bg-brand-600" style={{ width: `${Math.round((s.taken / s.total) * 100)}%` }} />
+                  <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+                    <div className={`h-full rounded-full ${pct === 100 ? 'bg-emerald-600' : tone.dot}`} style={{ width: `${pct}%` }} />
                   </div>
                 )}
               </button>

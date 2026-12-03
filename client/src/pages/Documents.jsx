@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Users,
   FileText,
   Upload,
   Search,
@@ -19,6 +20,7 @@ import Skeleton from '../components/Skeleton';
 import useModal from '../hooks/useModal';
 import { labelOf } from '../utils/format';
 import usePageTitle from '../hooks/usePageTitle';
+import MemberAvatar, { memberTone } from '../components/MemberAvatar';
 
 export const DOC_CATEGORIES = ['Prescription', 'Lab Report', 'Scan/X-Ray', 'Discharge Summary', 'Vaccine Certificate', 'Other'];
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx';
@@ -245,7 +247,7 @@ export default function Documents() {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Member list */}
           <aside className="space-y-2">
-            <span className="text-xs font-semibold text-slate-500">Family member</span>
+            <span className="text-sm font-semibold text-slate-600">Family member</span>
             {[{ _id: 'all', fullName: 'Everyone', relation: 'All documents' }, ...members].map((m) => {
               const id = String(m._id);
               const count = id === 'all' ? docs.length : docs.filter((d) => memberOf(d) === id).length;
@@ -254,11 +256,18 @@ export default function Documents() {
                 <button
                   key={id}
                   onClick={() => setMemberFilter(id)}
-                  className={`w-full p-3 rounded-2xl text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                  className={`w-full p-3 rounded-2xl text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
                     active ? 'bg-brand-900 text-white' : 'bg-white hover:bg-slate-50 text-slate-800 border border-line'
                   }`}
                 >
-                  <div className="min-w-0">
+                  {id === 'all' ? (
+                    <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${active ? 'bg-white/15 text-white' : 'bg-brand-50 text-brand-700'}`} aria-hidden="true">
+                      <Users className="w-4 h-4" />
+                    </span>
+                  ) : (
+                    <MemberAvatar member={m} size="sm" />
+                  )}
+                  <div className="min-w-0 flex-1">
                     <div className="text-sm font-semibold truncate">{m.fullName}</div>
                     <div className={`text-xs ${active ? 'text-brand-300' : 'text-slate-500'}`}>{m.relation}</div>
                   </div>

@@ -20,6 +20,7 @@ import SeverityLabel from '../components/SeverityLabel';
 import { useDialog } from '../components/Dialog';
 import useModal from '../hooks/useModal';
 import usePageTitle from '../hooks/usePageTitle';
+import MemberAvatar, { memberTone } from '../components/MemberAvatar';
 
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
 // Red is reserved for Critical allergies; everything else stays neutral.
@@ -329,14 +330,12 @@ export default function FamilyMembers() {
           return (
             <div
               key={member._id}
-              className="bg-white rounded-2xl p-6 hover:border-brand-300 flex flex-col justify-between transition-shadow relative border border-line"
+              className={`bg-white rounded-2xl p-6 flex flex-col justify-between relative border border-line border-t-4 ${memberTone(member).bar} hover:shadow-pop transition-shadow`}
             >
               <div className="space-y-4">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center font-bold text-base shrink-0">
-                      {getInitials(member.fullName)}
-                    </div>
+                    <MemberAvatar member={member} size="lg" />
 
                     <div>
                       <h3 className="text-base font-semibold text-slate-900 tracking-tight leading-snug">{member.fullName}</h3>

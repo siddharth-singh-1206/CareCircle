@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { HeartHandshake, LogIn, AlertCircle, Stethoscope, Users } from 'lucide-react';
 import usePageTitle from '../hooks/usePageTitle';
+import AuthLayout from '../components/AuthLayout';
 
 export default function Login() {
   usePageTitle('Sign in');
@@ -55,25 +56,21 @@ export default function Login() {
   if (!authLoading && user) return <Navigate to={user.role === 'doctor' ? '/doctor' : '/'} replace />;
 
   return (
-    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl p-8 max-w-md w-full shadow-pop space-y-6">
+    <AuthLayout>
+      <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full border border-line space-y-6">
         
         {/* Logo */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-brand-900 text-white flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-brand-900 text-white flex items-center justify-center mx-auto lg:hidden">
             {role === 'doctor' ? (
-              <Stethoscope className="w-6 h-6 text-brand-500" />
+              <Stethoscope className="w-6 h-6 text-brand-300" />
             ) : (
-              <HeartHandshake className="w-6 h-6 text-brand-500" />
+              <HeartHandshake className="w-6 h-6 text-brand-300" />
             )}
           </div>
-          <h1 className="text-2xl font-bold text-brand-900 tracking-tight">
-            CareCircle
-          </h1>
-          <p className="text-sm text-slate-600">
-            {role === 'doctor'
-              ? 'See the records families share with you'
-              : "Your family's health records, medicines and emergency details in one place"}
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Sign in</h1>
+          <p className="text-base text-slate-600">
+            {role === 'doctor' ? 'See the records families share with you.' : 'Welcome back to CareCircle.'}
           </p>
         </div>
 
@@ -88,7 +85,7 @@ export default function Login() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Users className="w-4 h-4 text-brand-500" />
+            <Users className="w-4 h-4 text-brand-700" />
             <span>Family</span>
           </button>
           <button
@@ -100,7 +97,7 @@ export default function Login() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Stethoscope className="w-4 h-4 text-brand-500" />
+            <Stethoscope className="w-4 h-4 text-brand-700" />
             <span>Doctor</span>
           </button>
         </div>
@@ -188,6 +185,6 @@ export default function Login() {
           )}
         </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

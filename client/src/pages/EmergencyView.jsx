@@ -21,6 +21,7 @@ import { useAuth } from '../context/AuthContext';
 import SeverityLabel from '../components/SeverityLabel';
 import useModal from '../hooks/useModal';
 import usePageTitle from '../hooks/usePageTitle';
+import MemberAvatar from '../components/MemberAvatar';
 
 // Allergy severity order, most dangerous first.
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
@@ -193,7 +194,10 @@ export default function EmergencyView() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 mb-1">
-                      <span className="text-sm font-semibold truncate">{m.fullName}</span>
+                      <span className="flex items-center gap-2 min-w-0">
+                        <MemberAvatar member={m} size="xs" />
+                        <span className="text-sm font-semibold truncate">{m.fullName}</span>
+                      </span>
                       <span
                         className={`text-xs font-bold px-1.5 py-0.5 rounded tabular-nums ${
                           isActive ? 'bg-white/15 text-white' : 'bg-white text-slate-700 border border-line'
