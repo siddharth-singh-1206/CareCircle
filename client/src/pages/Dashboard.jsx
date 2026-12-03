@@ -4,7 +4,6 @@ import {
   Pill,
   Users,
   Share2,
-  AlertTriangle,
   CheckCircle2,
   Circle,
   XCircle,
@@ -19,6 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import MemberHealthModal from '../components/MemberHealthModal';
 import { getAgeYears, getInitials } from './FamilyMembers';
 import { localDate } from './Medications';
+import SeverityLabel from '../components/SeverityLabel';
 
 const LOW_STOCK = 5;
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
@@ -33,22 +33,43 @@ const greeting = () => {
   return 'Good evening';
 };
 
-const Stat = ({ icon: Icon, label, value, hint, to, tone = 'teal' }) => {
-  const tones = {
-    teal: 'bg-brand-50 text-brand-600',
-    amber: 'bg-amber-50 text-amber-700',
-    rose: 'bg-rose-50 text-rose-700',
-  };
+// Tiles stay quiet at rest and only take a colour when the number needs you:
+// amber = something to restock or answer, green = today's doses all done.
+const TILE_TONES = {
+  calm: { tile: 'bg-white border-line hover:border-brand-300', icon: 'bg-brand-50 text-brand-700', hint: 'text-slate-600' },
+  amber: { tile: 'bg-amber-50 border-amber-300 hover:border-amber-400', icon: 'bg-amber-100 text-amber-800', hint: 'text-amber-900 font-semibold' },
+  done: { tile: 'bg-white border-line hover:border-brand-300', icon: 'bg-emerald-50 text-emerald-700', hint: 'text-emerald-800 font-semibold' },
+};
+
+const Stat = ({ icon: Icon, label, value, hint, to, tone = 'calm', progress = null }) => {
+  const t = TILE_TONES[tone] || TILE_TONES.calm;
   return (
-    <Link to={to} className="bg-white rounded-2xl p-5 hover:border-brand-300 transition-shadow flex items-start gap-3 border border-line">
-      <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${tones[tone]}`}>
-        <Icon className="w-5 h-5" />
+    <Link to={to} className={`rounded-2xl p-5 border transition-colors flex flex-col gap-3 ${t.tile}`}>
+      <div className="flex items-start gap-3">
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${t.icon}`}>
+          <Icon className="w-5 h-5" />
+        </div>
+        <div className="min-w-0">
+          <span className="text-sm text-slate-600 block">{label}</span>
+          <div className="text-2xl font-bold text-slate-900 leading-tight tabular-nums">{value}</div>
+          {hint && <span className={`text-sm ${t.hint}`}>{hint}</span>}
+        </div>
       </div>
-      <div className="min-w-0">
-        <span className="text-xs font-semibold text-slate-500 block">{label}</span>
-        <div className="text-xl font-bold text-slate-900 leading-tight">{value}</div>
-        {hint && <span className="text-xs text-slate-500">{hint}</span>}
-      </div>
+      {progress !== null && (
+        <div
+          className="h-2 rounded-full bg-slate-100 overflow-hidden"
+          role="progressbar"
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+        >
+          <div
+            className={`h-full rounded-full transition-[width] duration-300 ${progress === 100 ? 'bg-emerald-600' : 'bg-brand-600'}`}
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      )}
     </Link>
   );
 };
@@ -131,6 +152,8 @@ export default function Dashboard() {
     [grants]
   );
   const declined = grants.filter((g) => g.status === 'rejected').slice(0, 2);
+  const awaitingDoctor = activeGrants.filter((g) => g.status === 'pending');
+  const dosePct = schedule.length ? Math.round((taken / schedule.length) * 100) : null;
 
   const perMember = useMemo(() => {
     const map = {};
@@ -188,27 +211,29 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat
-          icon={Pill}
+          icon={schedule.length && !pending.length ? CheckCircle2 : Pill}
           label="Today's doses"
-          value={schedule.length ? `${taken}/${schedule.length}` : '—'}
-          hint={schedule.length ? (pending.length ? `${pending.length} still due` : 'All done') : 'No doses scheduled'}
+          value={schedule.length ? `${taken} of ${schedule.length}` : '—'}
+          hint={schedule.length ? (pending.length ? `${pending.length} still due` : 'All taken') : 'No doses scheduled'}
           to="/medications"
+          tone={schedule.length && !pending.length ? 'done' : 'calm'}
+          progress={dosePct}
         />
         <Stat icon={Users} label="Family members" value={members?.length || 0} to="/members" />
         <Stat
           icon={Share2}
           label="Shared with doctors"
           value={activeGrants.length}
-          hint={activeGrants.some((g) => g.status === 'pending') ? 'Some waiting for reply' : ''}
+          hint={awaitingDoctor.length ? `${awaitingDoctor.length} waiting for a reply` : activeGrants.length ? 'All answered' : 'Nothing shared'}
           to="/doctor-sharing"
         />
         <Stat
           icon={PackageOpen}
           label="Need refill"
           value={lowStock.length}
-          hint={lowStock.length ? `${LOW_STOCK} or fewer left` : 'Stock is fine'}
+          hint={lowStock.length ? `${LOW_STOCK} or fewer doses left` : 'Stock is fine'}
           to="/medications"
-          tone={lowStock.length ? 'amber' : 'teal'}
+          tone={lowStock.length ? 'amber' : 'calm'}
         />
       </div>
 
@@ -283,42 +308,84 @@ export default function Dashboard() {
           )}
         </section>
 
-        {/* Alerts */}
-        <section className="bg-white rounded-2xl p-5 space-y-3 border border-line">
-          <h2 className="text-base font-semibold text-slate-900">Needs attention</h2>
-          {criticalAllergies.length === 0 && lowStock.length === 0 && declined.length === 0 ? (
-            <p className="text-sm text-slate-500">Nothing right now.</p>
-          ) : (
-            <div className="space-y-2">
-              {lowStock.map((m) => (
-                <Link key={m._id} to="/medications" className="block p-3 rounded-xl bg-amber-50 text-sm">
-                  <strong className="text-amber-900">
-                    {m.medicineName}: {m.stockLeft} left
-                  </strong>
-                  <span className="block text-xs text-amber-800">{memberName(m.memberId)} • refill soon</span>
-                </Link>
-              ))}
-              {declined.map((g) => (
-                <Link key={g._id} to="/doctor-sharing" className="block p-3 rounded-xl bg-slate-50 text-sm">
-                  <strong className="text-slate-900">{g.doctorName} declined</strong>
-                  <span className="block text-xs text-slate-600">
-                    {g.memberId?.fullName}: {g.rejectionReason}
-                    {g.referralDoctor ? ` Suggested: ${g.referralDoctor}` : ''}
-                  </span>
-                </Link>
-              ))}
-              {criticalAllergies.map((a) => (
-                <div key={a._id} className="p-3 rounded-xl bg-rose-50 text-sm">
-                  <strong className="text-rose-900 flex items-center gap-1">
-                    <AlertTriangle className="w-3.5 h-3.5" /> {a.title}
-                  </strong>
-                  <span className="block text-xs text-rose-800">
-                    {memberName(a.memberId)} • {a.severity} allergy
-                  </span>
-                </div>
-              ))}
+        {/* Things to act on, then allergies to keep in mind */}
+        <section className="bg-white rounded-2xl p-5 space-y-4 border border-line">
+          <div className="space-y-3">
+            <h2 className="text-base font-semibold text-slate-900">Needs attention</h2>
+            {lowStock.length === 0 && declined.length === 0 && awaitingDoctor.length === 0 ? (
+              <p className="text-sm text-slate-600 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> Nothing to do right now.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {lowStock.map((m) => (
+                  <li key={m._id}>
+                    <Link
+                      to="/medications"
+                      className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 hover:border-amber-300 text-sm"
+                    >
+                      <PackageOpen className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                      <span className="min-w-0">
+                        <strong className="block text-amber-950">Refill {m.medicineName}</strong>
+                        <span className="block text-amber-900">
+                          {m.stockLeft} left for {memberName(m.memberId)}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+                {awaitingDoctor.map((g) => (
+                  <li key={g._id}>
+                    <Link
+                      to="/doctor-sharing"
+                      className="flex items-start gap-2.5 p-3 rounded-xl border border-line hover:border-brand-300 text-sm"
+                    >
+                      <Share2 className="w-4 h-4 text-brand-700 shrink-0 mt-0.5" />
+                      <span className="min-w-0">
+                        <strong className="block text-slate-900">Waiting for {g.doctorName}</strong>
+                        <span className="block text-slate-600">Request for {g.memberId?.fullName || 'a family member'}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+                {declined.map((g) => (
+                  <li key={g._id}>
+                    <Link
+                      to="/doctor-sharing"
+                      className="flex items-start gap-2.5 p-3 rounded-xl border border-line hover:border-brand-300 text-sm"
+                    >
+                      <XCircle className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+                      <span className="min-w-0">
+                        <strong className="block text-slate-900">{g.doctorName} declined</strong>
+                        <span className="block text-slate-600">
+                          {g.memberId?.fullName}: {g.rejectionReason}
+                          {g.referralDoctor ? ` Suggested: ${g.referralDoctor}` : ''}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {criticalAllergies.length > 0 && (
+            <div className="space-y-2 pt-4 border-t border-line">
+              <h3 className="text-sm font-semibold text-slate-900">Serious allergies</h3>
+              <ul className="divide-y divide-line">
+                {criticalAllergies.map((a) => (
+                  <li key={a._id} className="py-2 flex items-start justify-between gap-3 text-sm">
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-slate-900">{a.title}</span>
+                      <span className="block text-slate-600">{memberName(a.memberId)}</span>
+                    </span>
+                    <SeverityLabel severity={a.severity} />
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
+
           <Link
             to={members?.[0]?.emergencyCode ? `/emergency/${members[0].emergencyCode}` : '/members'}
             className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold"
@@ -368,7 +435,7 @@ export default function Dashboard() {
                 </div>
                 {s.total > 0 && (
                   <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full bg-brand-500" style={{ width: `${Math.round((s.taken / s.total) * 100)}%` }} />
+                    <div className="h-full bg-brand-600" style={{ width: `${Math.round((s.taken / s.total) * 100)}%` }} />
                   </div>
                 )}
               </button>

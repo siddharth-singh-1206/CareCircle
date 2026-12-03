@@ -18,15 +18,10 @@ import {
   Activity,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import SeverityLabel from '../components/SeverityLabel';
 
 // Allergy severity order, most dangerous first.
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
-const SEVERITY_STYLE = {
-  Critical: 'bg-rose-200 text-rose-800',
-  High: 'bg-orange-200 text-orange-800',
-  Medium: 'bg-amber-100 text-amber-800',
-  Low: 'bg-slate-200 text-slate-700',
-};
 
 const getAge = (dob) => {
   if (!dob) return null;
@@ -136,7 +131,7 @@ export default function EmergencyView() {
           {user ? (
             <Link
               to="/"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-brand-900 hover:text-brand-500 bg-brand-50 hover:bg-brand-50 px-3 py-2 rounded-xl transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-brand-900 bg-brand-50 hover:bg-brand-100 px-3 py-2 rounded-xl transition-all cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to dashboard</span>
@@ -146,17 +141,17 @@ export default function EmergencyView() {
           )}
 
           <div className="hidden sm:flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse"></span>
-            <span className="text-sm font-semibold text-rose-700">Emergency medical information</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse"></span>
+            <span className="text-sm font-semibold text-red-700">Emergency medical information</span>
           </div>
 
           {profile ? (
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setShowWalletCard(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-sm font-semibold transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-line rounded-xl text-sm font-semibold transition-all cursor-pointer"
               >
-                <CreditCard className="w-3.5 h-3.5 text-rose-600" />
+                <CreditCard className="w-3.5 h-3.5 text-slate-600" />
                 <span>Wallet card</span>
               </button>
               <button
@@ -189,15 +184,15 @@ export default function EmergencyView() {
                     onClick={() => navigate(`/emergency/${m.emergencyCode}`, { replace: true })}
                     className={`p-2.5 sm:p-3 rounded-xl text-left transition-all cursor-pointer flex flex-col justify-between ${
                       isActive
-                        ? 'bg-brand-900 text-white ring-2 ring-brand-500'
-                        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80'
+                        ? 'bg-brand-900 text-white'
+                        : 'bg-white hover:border-brand-300 text-slate-800 border border-line'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 mb-1">
                       <span className="text-sm font-semibold truncate">{m.fullName}</span>
                       <span
                         className={`text-xs font-bold px-1.5 py-0.5 rounded tabular-nums ${
-                          isActive ? 'bg-rose-500 text-white' : 'bg-rose-100 text-rose-700'
+                          isActive ? 'bg-white/15 text-white' : 'bg-white text-slate-700 border border-line'
                         }`}
                       >
                         {m.bloodGroup || '?'}
@@ -221,7 +216,7 @@ export default function EmergencyView() {
 
         {!loading && !profile && (
           <div className="bg-white rounded-2xl p-8 sm:p-10 text-center space-y-3 border border-slate-200/70">
-            <ShieldAlert className="w-12 h-12 text-rose-500 mx-auto" />
+            <ShieldAlert className="w-12 h-12 text-red-500 mx-auto" />
             <h1 className="text-xl font-bold text-slate-900">
               {code ? 'Emergency profile unavailable' : 'No emergency profile selected'}
             </h1>
@@ -234,7 +229,7 @@ export default function EmergencyView() {
             </p>
             {code && (
               <p className="text-sm text-slate-500">
-                If this is a medical emergency, call <strong className="text-rose-700">112</strong> immediately.
+                If this is a medical emergency, call <strong className="text-red-700">112</strong> immediately.
               </p>
             )}
           </div>
@@ -245,14 +240,12 @@ export default function EmergencyView() {
             {/* Identity & blood group */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
               <div className="flex items-start sm:items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-100">
+                <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center shrink-0 border border-red-100">
                   <ShieldAlert className="w-8 h-8" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200/80">
-                      Emergency profile
-                    </span>
+                    <span className="text-sm font-semibold text-slate-600">Emergency profile</span>
                     {age !== null && <span className="text-sm text-slate-500 font-medium">• Age {age}</span>}
                   </div>
                   <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">{profile.fullName}</h1>
@@ -264,14 +257,14 @@ export default function EmergencyView() {
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="px-5 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-center">
-                  <span className="text-xs font-semibold text-rose-600 block">Blood group</span>
-                  <div className="text-2xl font-bold text-rose-600 flex items-center justify-center gap-1 mt-0.5 tabular-nums">
-                    <Droplet className="w-5 h-5 fill-rose-500 text-rose-500" />
+                <div className="px-5 py-3 rounded-2xl bg-white border border-line text-center">
+                  <span className="text-sm text-slate-600 block">Blood group</span>
+                  <div className="text-2xl font-bold text-slate-900 flex items-center justify-center gap-1 mt-0.5 tabular-nums">
+                    <Droplet className="w-5 h-5 fill-red-600 text-red-600" />
                     <span>{profile.bloodGroup && profile.bloodGroup !== 'Unknown' ? profile.bloodGroup : 'Unknown'}</span>
                   </div>
                 </div>
-                <div className="px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+                <div className="px-4 py-3 rounded-2xl bg-white border border-line text-center">
                   <span className="text-xs font-semibold text-slate-500 block">Emergency code</span>
                   <span className="text-sm tabular-nums font-semibold text-slate-800 block mt-1">{profile.emergencyCode}</span>
                 </div>
@@ -280,22 +273,22 @@ export default function EmergencyView() {
 
             {/* Severe allergy banner (only from recorded data) */}
             {severeAllergies.length > 0 && (
-              <div className="p-4 sm:p-5 rounded-2xl bg-rose-50 border border-rose-300 flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
+              <div className="p-4 sm:p-5 rounded-2xl bg-red-50 border border-red-300 flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
                 <div>
-                  <h2 className="text-base font-bold text-rose-900">
+                  <h2 className="text-base font-bold text-red-900">
                     Severe allergies: {severeAllergies.map((a) => a.title).join(', ')}
                   </h2>
-                  <p className="text-sm text-rose-800 mt-0.5">Recorded by the family. Verify with the patient or caregiver when possible.</p>
+                  <p className="text-sm text-red-800 mt-0.5">Recorded by the family. Verify with the patient or caregiver when possible.</p>
                 </div>
               </div>
             )}
 
             {/* Contacts */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-5 rounded-2xl bg-brand-50 border border-brand-100 flex flex-col justify-between space-y-4">
+              <div className="p-5 rounded-2xl bg-white border border-line flex flex-col justify-between space-y-4">
                 <div>
-                  <div className="flex items-center gap-2 text-brand-600 mb-2">
+                  <div className="flex items-center gap-2 text-slate-600 mb-2">
                     <User className="w-4 h-4" />
                     <span className="text-sm font-semibold">Emergency contact</span>
                   </div>
@@ -314,9 +307,9 @@ export default function EmergencyView() {
                 )}
               </div>
 
-              <div className="p-5 rounded-2xl bg-amber-50/70 border border-amber-200 flex flex-col justify-between space-y-4">
+              <div className="p-5 rounded-2xl bg-white border border-line flex flex-col justify-between space-y-4">
                 <div>
-                  <div className="flex items-center gap-2 text-amber-800 mb-2">
+                  <div className="flex items-center gap-2 text-slate-600 mb-2">
                     <Stethoscope className="w-4 h-4" />
                     <span className="text-sm font-semibold">Primary doctor</span>
                   </div>
@@ -333,9 +326,9 @@ export default function EmergencyView() {
                   {doctor.phone ? (
                     <a
                       href={`tel:${doctor.phone}`}
-                      className="py-2.5 px-3 bg-white hover:bg-slate-50 border border-amber-300 text-slate-800 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
+                      className="py-2.5 px-3 bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
                     >
-                      <Phone className="w-3.5 h-3.5 text-amber-700" />
+                      <Phone className="w-3.5 h-3.5 text-brand-700" />
                       <span>Call doctor</span>
                     </a>
                   ) : (
@@ -343,7 +336,7 @@ export default function EmergencyView() {
                   )}
                   <a
                     href="tel:112"
-                    className="py-2.5 px-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
+                    className="py-2.5 px-3 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
                   >
                     <ShieldAlert className="w-3.5 h-3.5" />
                     <span>Emergency (112)</span>
@@ -354,23 +347,22 @@ export default function EmergencyView() {
 
             {/* Allergies */}
             <div className="space-y-3 pt-2">
-              <div className="flex items-center gap-2 text-rose-600 border-b border-slate-100 pb-2">
+              <div className="flex items-center gap-2 text-red-600 border-b border-slate-100 pb-2">
                 <AlertTriangle className="w-4 h-4" />
                 <h3 className="text-base font-bold text-slate-900">Allergies</h3>
               </div>
               {allergies.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {allergies.map((allergy) => (
-                    <div key={allergy._id} className="p-4 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-1.5">
+                    <div
+                      key={allergy._id}
+                      className={`p-4 rounded-2xl space-y-1.5 border ${
+                        allergy.severity === 'Critical' ? 'bg-red-50 border-red-300' : 'bg-white border-line'
+                      }`}
+                    >
                       <div className="flex items-center justify-between font-semibold text-base text-slate-900 gap-2">
                         <span>{allergy.title}</span>
-                        <span
-                          className={`px-2 py-0.5 rounded-lg text-xs font-bold ${
-                            SEVERITY_STYLE[allergy.severity] || SEVERITY_STYLE.Low
-                          }`}
-                        >
-                          {allergy.severity}
-                        </span>
+                        <SeverityLabel severity={allergy.severity} />
                       </div>
                       {allergy.notes && <p className="text-sm text-slate-700 leading-relaxed">{allergy.notes}</p>}
                     </div>
@@ -439,11 +431,9 @@ export default function EmergencyView() {
 
             {/* QR & sharing (owner only) */}
             {isFamilyOwner && (
-              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left print:hidden">
+              <div className="p-5 rounded-2xl bg-white border border-line flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left print:hidden">
                 <div className="space-y-1">
-                  <span className="text-xs font-semibold text-rose-600 block">
-                    For first responders
-                  </span>
+                  <span className="text-sm text-slate-600 block">For first responders</span>
                   <h4 className="text-base font-semibold text-slate-900">Emergency QR code</h4>
                   <p className="text-sm text-slate-500 max-w-md">
                     Anyone who scans this code sees the information on this page without logging in. Keep it on a wallet
@@ -493,12 +483,12 @@ export default function EmergencyView() {
             </div>
 
             <div className="border-2 border-slate-800 rounded-2xl overflow-hidden bg-white mx-auto max-w-md print:border-2 print:border-black">
-              <div className="bg-rose-700 text-white px-4 py-2 flex items-center justify-between">
+              <div className="bg-red-700 text-white px-4 py-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ShieldAlert className="w-4 h-4 text-white" />
                   <span className="font-bold text-sm">Emergency medical ID</span>
                 </div>
-                <span className="bg-white text-rose-700 font-bold text-sm px-2 py-0.5 rounded tabular-nums">
+                <span className="bg-white text-red-700 font-bold text-sm px-2 py-0.5 rounded tabular-nums">
                   BLOOD: {profile.bloodGroup || 'Unknown'}
                 </span>
               </div>
@@ -513,7 +503,7 @@ export default function EmergencyView() {
 
                   {severeAllergies.length > 0 && (
                     <div className="pt-1">
-                      <span className="text-xs text-rose-600 font-bold block">Severe Allergies:</span>
+                      <span className="text-xs text-red-600 font-bold block">Severe Allergies:</span>
                       <div className="text-xs font-semibold text-slate-900 leading-tight">
                         {severeAllergies.map((a) => a.title).join(', ')}
                       </div>
@@ -523,7 +513,7 @@ export default function EmergencyView() {
                   {contact.phone && (
                     <div className="pt-1">
                       <span className="text-xs text-slate-500 font-semibold block">Emergency Contact:</span>
-                      <div className="text-sm font-bold text-rose-700 tabular-nums">
+                      <div className="text-sm font-bold text-red-700 tabular-nums">
                         {contact.name ? `${contact.name}: ` : ''}
                         {contact.phone}
                       </div>
@@ -564,7 +554,7 @@ export default function EmergencyView() {
               <button
                 type="button"
                 onClick={handlePrint}
-                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors"
+                className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <Printer className="w-4 h-4" />
                 <span>Print wallet card</span>

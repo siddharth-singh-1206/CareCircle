@@ -16,13 +16,15 @@ import {
   XCircle,
 } from 'lucide-react';
 import MemberHealthModal from '../components/MemberHealthModal';
+import SeverityLabel from '../components/SeverityLabel';
 
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
+// Red is reserved for Critical allergies; everything else stays neutral.
 const SEVERITY_STYLE = {
-  Critical: { box: 'bg-rose-50 text-rose-700', badge: 'bg-rose-100 text-rose-800' },
-  High: { box: 'bg-orange-50 text-orange-700', badge: 'bg-orange-100 text-orange-800' },
-  Medium: { box: 'bg-amber-50 text-amber-800', badge: 'bg-amber-100 text-amber-800' },
-  Low: { box: 'bg-slate-50 text-slate-700', badge: 'bg-slate-100 text-slate-700' },
+  Critical: { box: 'bg-red-50 text-red-900 border border-red-300' },
+  High: { box: 'bg-white text-slate-900 border border-red-200' },
+  Medium: { box: 'bg-white text-slate-800 border border-line' },
+  Low: { box: 'bg-white text-slate-800 border border-line' },
 };
 
 const RELATIONS = ['Self', 'Spouse', 'Father', 'Mother', 'Grandfather', 'Grandmother', 'Son', 'Daughter', 'Child', 'Brother', 'Sister', 'Other'];
@@ -364,15 +366,13 @@ export default function FamilyMembers() {
                 {topAllergy ? (
                   <div className={`px-3 py-2 rounded-xl flex items-center justify-between text-sm font-semibold ${style.box}`}>
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <AlertTriangle className={`w-3.5 h-3.5 shrink-0 ${topAllergy.severity === 'Critical' || topAllergy.severity === 'High' ? 'text-red-700' : 'text-slate-500'}`} />
                       <span className="truncate">
                         Allergy: {topAllergy.title}
                         {s.allergies.length > 1 ? ` +${s.allergies.length - 1} more` : ''}
                       </span>
                     </div>
-                    <span className={`px-2 py-0.5 rounded-lg text-xs font-semibold shrink-0 ${style.badge}`}>
-                      {topAllergy.severity}
-                    </span>
+                    <SeverityLabel severity={topAllergy.severity} />
                   </div>
                 ) : (
                   <div className="px-3 py-2 rounded-xl flex items-center gap-1.5 text-sm font-medium bg-slate-50 text-slate-500">

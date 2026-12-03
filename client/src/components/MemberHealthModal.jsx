@@ -16,14 +16,9 @@ import {
   Trash2,
 } from 'lucide-react';
 import api from '../services/api';
+import SeverityLabel from './SeverityLabel';
 
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
-const SEVERITY_BADGE = {
-  Critical: 'bg-rose-100 text-rose-800 border-rose-200',
-  High: 'bg-orange-100 text-orange-800 border-orange-200',
-  Medium: 'bg-amber-50 text-amber-800 border-amber-200',
-  Low: 'bg-slate-100 text-slate-700 border-slate-200',
-};
 
 const isObjectId = (id) => typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id);
 
@@ -477,13 +472,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                         <div className="flex items-center justify-between gap-2">
                           <strong className="text-sm font-semibold text-slate-900">{a.title}</strong>
                           <div className="flex items-center gap-1">
-                            <span
-                              className={`px-2 py-0.5 rounded-lg text-xs font-bold border ${
-                                SEVERITY_BADGE[a.severity] || SEVERITY_BADGE.Low
-                              }`}
-                            >
-                              {a.severity}
-                            </span>
+                            <SeverityLabel severity={a.severity} />
                             <DeleteBtn onClick={() => deleteRecord(a, a.title)} />
                           </div>
                         </div>
