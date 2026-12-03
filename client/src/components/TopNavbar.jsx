@@ -423,9 +423,9 @@ export default function TopNavbar() {
               to="/emergency"
               aria-label="Emergency"
               title="Emergency"
-              className="hidden sm:inline-flex items-center gap-2 h-10 px-3 xl:px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-[0_6px_16px_-6px_rgba(220,38,38,0.6)]"
+              className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-[0_6px_16px_-6px_rgba(220,38,38,0.6)]"
             >
-              <Siren className="w-4 h-4" /> <span className="hidden xl:inline">Emergency</span>
+              <Siren className="w-5 h-5" />
             </Link>
           )}
 
