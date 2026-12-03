@@ -128,6 +128,7 @@ Set these in `server/.env` (see `server/.env.example`):
 Notes:
 - Serve over **HTTPS** (put Nginx, Caddy or your host's proxy in front). Health data must not travel over plain HTTP.
 - Uploaded files are stored in `UPLOAD_DIR` (default `server/uploads/`) and are never served publicly; they are only available to the family that owns them and to doctors with an active share.
+- **Password reset email.** Fill in the `SMTP_*`, `MAIL_FROM` and `APP_URL` settings (`server/.env.example` has a Gmail example), then run `npm run mail:test -- you@example.com` in `server/` to log in to the mail server and send a test email. The server also checks the mail login at startup and prints what is wrong. Without email, the live site refuses reset requests.
 - **Backups.** Health records cannot be recreated, so back up both halves on a schedule and test a restore:
   - the database, with MongoDB Atlas backups or a nightly `mongodump --uri "$MONGODB_URI" --gzip --archive=carecircle-$(date +%F).gz`;
   - the upload folder, copied to separate storage (for example `rclone sync "$UPLOAD_DIR" remote:carecircle-uploads`).

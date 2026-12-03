@@ -32,4 +32,34 @@ const sendMail = async ({ to, subject, text }) => {
   return 'unavailable';
 };
 
-module.exports = { sendMail, isConfigured };
+// What is missing for password reset emails, in plain words. Empty when ready.
+const mailSetupProblems = () => {
+  const problems = [];
+  if (!process.env.SMTP_HOST) problems.push('SMTP_HOST is not set, so no email can be sent.');
+  if (process.env.SMTP_USER && !process.env.SMTP_PASS) problems.push('SMTP_USER is set but SMTP_PASS is empty.');
+  if (process.env.SMTP_HOST && !process.env.MAIL_FROM && !process.env.SMTP_USER) {
+    problems.push('Set MAIL_FROM (or SMTP_USER) so emails have a sender.');
+  }
+  const clientUrl = (process.env.CLIENT_URL || '').split(',')[0].trim();
+  if (!process.env.APP_URL && !clientUrl) problems.push('APP_URL is not set, so reset links have no address.');
+  return problems;
+};
+
+// Log in to the mail server without sending anything. Resolves true or throws.
+const verifyMail = () => getTransport().verify();
+
+// A plain-words hint for common mail server errors.
+const mailErrorHint = (err) => {
+  const msg = `${err.code || ''} ${err.responseCode || ''} ${err.message || ''}`;
+  if (/EAUTH|535|534|Invalid login|Username and Password/i.test(msg)) {
+    return 'The mail server refused the login. Check SMTP_USER and SMTP_PASS. Gmail needs an App Password, not your normal password.';
+  }
+  if (/ENOTFOUND|EAI_AGAIN/i.test(msg)) return 'SMTP_HOST could not be found. Check the spelling.';
+  if (/ECONNREFUSED|ETIMEDOUT|ESOCKET|ECONNECTION/i.test(msg)) {
+    return 'Could not reach the mail server. Check SMTP_PORT (587, or 465 with SMTP_SECURE=true) and that your host allows outgoing mail.';
+  }
+  if (/wrong version number|SSL/i.test(msg)) return 'SMTP_SECURE does not match the port: use true with 465, false with 587.';
+  return '';
+};
+
+module.exports = { sendMail, isConfigured, mailSetupProblems, verifyMail, mailErrorHint };

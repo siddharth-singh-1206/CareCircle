@@ -7,6 +7,7 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node src/seed.js",
+    "mail:test": "node src/scripts/mailTest.js",
     "test": "node --test"
   },
   "dependencies": {
