@@ -124,6 +124,7 @@ export default function Medications() {
     try {
       await api.post(`/medications/${dose.medicationId}/log`, { date: localDate(), timeSlot: dose.slot, status });
       await load();
+      window.dispatchEvent(new Event('carecircle:doses-changed'));
     } catch (err) {
       showNotice('error', err.response?.data?.message || 'Could not record the dose. Please try again.');
     } finally {
@@ -396,8 +397,8 @@ export default function Medications() {
                           ) : (
                             <div className="flex items-center justify-between">
                               <span
-                                className={`text-xs font-semibold ${
-                                  d.status === 'taken' ? 'text-emerald-700' : 'text-rose-700'
+                                className={`text-sm font-semibold ${
+                                  d.status === 'taken' ? 'text-emerald-700' : 'text-slate-600'
                                 }`}
                               >
                                 {d.status === 'taken' ? '✓ Taken' : d.status === 'missed' ? 'Missed' : 'Skipped'}
@@ -410,10 +411,11 @@ export default function Medications() {
                               </span>
                               <button
                                 disabled={busy}
-                                onClick={() => logDose(d, d.status === 'taken' ? 'missed' : 'taken')}
-                                className="text-xs font-semibold text-slate-500 hover:text-slate-900 underline cursor-pointer"
+                                onClick={() => logDose(d, 'pending')}
+                                className="text-sm font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-2 cursor-pointer disabled:opacity-50"
+                                aria-label={`Undo: ${d.medicineName} goes back to not given`}
                               >
-                                {d.status === 'taken' ? 'Mark missed' : 'Mark taken'}
+                                Undo
                               </button>
                             </div>
                           )}

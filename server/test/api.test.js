@@ -321,6 +321,15 @@ describe('medicines and doses', () => {
 
     sch = await api('GET', `/medications/schedule/today?date=${today()}`, { token: fam.token });
     assert.equal(sch.data.schedule.find((d) => d.slot === 'Morning').status, 'missed');
+
+    // Undo: a dose marked by mistake goes back to waiting, and stock is restored.
+    assert.equal((await log('taken')).data.medication.stockLeft, 2);
+    const undone = await log('pending');
+    assert.equal(undone.status, 200);
+    assert.equal(undone.data.medication.stockLeft, 3, 'undoing a taken dose restores stock');
+    assert.equal(undone.data.medication.logs.filter((l) => l.date === today() && l.timeSlot === 'Morning').length, 0);
+    sch = await api('GET', `/medications/schedule/today?date=${today()}`, { token: fam.token });
+    assert.equal(sch.data.schedule.find((d) => d.slot === 'Morning').status, 'pending');
   });
 
   test('paused medicines drop out of the schedule', async () => {

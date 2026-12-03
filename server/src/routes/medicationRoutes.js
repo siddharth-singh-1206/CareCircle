@@ -177,7 +177,8 @@ router.post('/:id/log', protect, requireFamily, async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid time slot' });
     }
     const newStatus = status || 'taken';
-    if (!LOG_STATUSES.includes(newStatus)) {
+    // 'pending' undoes a mark made by mistake: the dose goes back to waiting.
+    if (newStatus !== 'pending' && !LOG_STATUSES.includes(newStatus)) {
       return res.status(400).json({ success: false, message: 'Invalid dose status' });
     }
     const medDate = resolveDate(date);
@@ -197,7 +198,9 @@ router.post('/:id/log', protect, requireFamily, async (req, res) => {
     const wasTaken = existing ? existing.status === 'taken' : false;
     const isTaken = newStatus === 'taken';
 
-    if (existing) {
+    if (newStatus === 'pending') {
+      if (existing) medication.logs.pull(existing._id);
+    } else if (existing) {
       existing.status = newStatus;
       existing.takenAt = new Date();
     } else {

@@ -326,14 +326,25 @@ export default function Dashboard() {
                                 </button>
                               </div>
                             ) : (
-                              <span
-                                className={`inline-flex items-center gap-1 text-sm font-semibold shrink-0 animate-settle ${
-                                  d.status === 'taken' ? 'text-emerald-800' : 'text-slate-600'
-                                }`}
-                              >
-                                {d.status === 'taken' ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
-                                {d.status === 'taken' ? 'Taken' : 'Missed'}
-                              </span>
+                              <div className="flex items-center gap-3 shrink-0 w-full sm:w-auto pl-11 sm:pl-0">
+                                <span
+                                  className={`inline-flex items-center gap-1 text-sm font-semibold animate-settle ${
+                                    d.status === 'taken' ? 'text-emerald-800' : 'text-slate-600'
+                                  }`}
+                                >
+                                  {d.status === 'taken' ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
+                                  {d.status === 'taken' ? 'Taken' : 'Missed'}
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={busyDose === key}
+                                  onClick={() => markDose(d, 'pending')}
+                                  className="text-sm font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-2 cursor-pointer disabled:opacity-50"
+                                  aria-label={`Undo: ${d.medicineName} for ${memberName(d.member)} goes back to not given`}
+                                >
+                                  Undo
+                                </button>
+                              </div>
                             )}
                           </li>
                         );
