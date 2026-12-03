@@ -59,6 +59,13 @@ router.get('/', protect, requireFamily, async (req, res) => {
 
 // @route   POST /api/documents
 // @desc    Upload document file and create record
+// Remove an uploaded file when the request fails after multer saved it.
+const discardUpload = (req) => {
+  if (req.file && req.file.path) fs.promises.unlink(req.file.path).catch(() => {});
+};
+
+const CATEGORIES = ['Prescription', 'Lab Report', 'Scan/X-Ray', 'Discharge Summary', 'Vaccine Certificate', 'Other'];
+
 router.post('/', protect, requireFamily, upload.single('file'), async (req, res) => {
   try {
     const { memberId, title, category, doctorOrLab, recordDate, notes } = req.body;
@@ -67,13 +74,20 @@ router.post('/', protect, requireFamily, upload.single('file'), async (req, res)
       return res.status(400).json({ success: false, message: 'Please attach a document or report file' });
     }
 
-    const member = await Member.findById(memberId);
+    if (category && !CATEGORIES.includes(category)) {
+      discardUpload(req);
+      return res.status(400).json({ success: false, message: 'Invalid document category' });
+    }
+
+    const member = mongoose.Types.ObjectId.isValid(memberId) ? await Member.findById(memberId) : null;
     if (!member) {
+      discardUpload(req);
       return res.status(404).json({ success: false, message: 'Member not found' });
     }
 
     // Tenancy check: Ensure member belongs to requester's family
     if (!isSameFamily(req, member.familyId)) {
+      discardUpload(req);
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot upload records to another family' });
     }
 
@@ -95,7 +109,8 @@ router.post('/', protect, requireFamily, upload.single('file'), async (req, res)
 
     res.status(201).json({ success: true, document });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    discardUpload(req);
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 

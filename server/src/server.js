@@ -100,6 +100,15 @@ app.get('/api/health', (req, res) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
+  // Upload problems (size, type, bad JSON) are client errors.
+  const isClientError =
+    err.name === 'MulterError' || /Only document & image files/.test(err.message || '') || err.type === 'entity.parse.failed';
+  if (isClientError) {
+    return res.status(400).json({
+      success: false,
+      message: err.code === 'LIMIT_FILE_SIZE' ? 'File is too large (maximum 15 MB)' : err.message,
+    });
+  }
   console.error('Server Error:', err.stack);
   res.status(err.status || 500).json({
     success: false,
