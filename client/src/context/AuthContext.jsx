@@ -85,7 +85,14 @@ export const AuthProvider = ({ children }) => {
       }
       return { success: false, message: res.data.message };
     } catch (err) {
-      console.warn('Backend login unavailable, falling back to seamless demo mode:', err);
+      // The server answered (wrong password, rate limit, validation...): never bypass it.
+      if (err.response) {
+        return {
+          success: false,
+          message: err.response.data?.message || 'Login failed',
+        };
+      }
+      console.warn('Backend login unreachable, falling back to offline demo mode:', err);
       // Offline / Demo viva fallback
       let demoUser;
       if (role === 'doctor' || email.toLowerCase().includes('mehta') || email.toLowerCase().includes('doctor')) {

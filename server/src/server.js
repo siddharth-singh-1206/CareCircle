@@ -8,6 +8,9 @@ const connectDB = require('./config/db');
 // Load environment variables
 dotenv.config();
 
+// Fail fast if production is started without a JWT secret.
+require('./middleware/auth').getJwtSecret();
+
 // Connect to Database
 connectDB();
 

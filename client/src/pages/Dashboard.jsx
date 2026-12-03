@@ -1968,7 +1968,6 @@ export default function Dashboard() {
         isOpen={Boolean(selectedDossierMember)}
         onClose={() => setSelectedDossierMember(null)}
         member={selectedDossierMember}
-        onSelectDashboardMember={(key) => setActiveTabMember(key)}
       />
 
     </div>

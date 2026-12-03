@@ -6,11 +6,12 @@ const Family = require('../models/Family');
 const HealthRecord = require('../models/HealthRecord');
 const Medication = require('../models/Medication');
 const Document = require('../models/Document');
-const { protect } = require('../middleware/auth');
+const mongoose = require('mongoose');
+const { protect, requireFamily, requireDoctor, isSameFamily } = require('../middleware/auth');
 
 // @route   POST /api/shares
 // @desc    Create a new time-bound, category-specific doctor access grant or patient consultation request
-router.post('/', protect, async (req, res) => {
+router.post('/', protect, requireFamily, async (req, res) => {
   try {
     const { 
       memberId, 
@@ -23,9 +24,27 @@ router.post('/', protect, async (req, res) => {
       validityHours 
     } = req.body;
 
+    if (!mongoose.Types.ObjectId.isValid(memberId)) {
+      return res.status(400).json({ success: false, message: 'Invalid memberId format' });
+    }
     const member = await Member.findById(memberId);
     if (!member) {
       return res.status(404).json({ success: false, message: 'Member not found' });
+    }
+    if (!isSameFamily(req, member.familyId)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: You cannot share another family\'s member' });
+    }
+
+    // Every explicitly shared document must belong to this member.
+    const docIds = Array.isArray(permittedDocuments) ? permittedDocuments : [];
+    if (docIds.some((id) => !mongoose.Types.ObjectId.isValid(id))) {
+      return res.status(400).json({ success: false, message: 'Invalid document id in permittedDocuments' });
+    }
+    if (docIds.length > 0) {
+      const ownedCount = await Document.countDocuments({ _id: { $in: docIds }, memberId: member._id });
+      if (ownedCount !== new Set(docIds.map(String)).size) {
+        return res.status(403).json({ success: false, message: 'Forbidden: permittedDocuments must belong to this member' });
+      }
     }
 
     const { token, passcode } = AccessGrant.generateAccessCredentials();
@@ -44,7 +63,7 @@ router.post('/', protect, async (req, res) => {
       permittedCategories: permittedCategories && permittedCategories.length > 0 
         ? permittedCategories 
         : ['overview', 'medications', 'allergies', 'prescriptions'],
-      permittedDocuments: permittedDocuments || [],
+      permittedDocuments: docIds,
       chiefComplaint: chiefComplaint || '',
       urgency: urgency || 'routine',
       expiresAt,
@@ -100,9 +119,7 @@ router.put('/:id/revoke', protect, async (req, res) => {
     }
 
     // Tenancy check: Ensure grant was created by this family
-    const isFamilyOwner = req.userFamilyId && grant.familyId.toString() === req.userFamilyId.toString();
-    const isGrantCreator = grant.grantedBy && grant.grantedBy.toString() === req.user._id.toString();
-    if (!isFamilyOwner && !isGrantCreator) {
+    if (!isSameFamily(req, grant.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot revoke another family\'s grant' });
     }
 
@@ -114,6 +131,35 @@ router.put('/:id/revoke', protect, async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
+
+// @route   GET /api/shares/doctor/all-requests
+// @desc    List all patient consultation requests for the logged-in doctor
+// NOTE: must be registered before '/doctor/:token', or Express treats
+// 'all-requests' as a token.
+router.get('/doctor/all-requests', protect, requireDoctor, async (req, res) => {
+  try {
+    const query = {
+      ...AccessGrant.doctorMatch(req.user),
+      status: { $in: ['pending', 'active', 'rejected'] },
+    };
+
+    const requests = await AccessGrant.find(query)
+      .populate('memberId')
+      .populate('permittedDocuments')
+      .populate('grantedBy', 'name email phone')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({ success: true, requests });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Loads a grant only if it is addressed to the requesting doctor.
+const findGrantForDoctor = (grantId, user) => {
+  if (!mongoose.Types.ObjectId.isValid(grantId)) return null;
+  return AccessGrant.findOne({ _id: grantId, ...AccessGrant.doctorMatch(user) });
+};
 
 // @route   GET /api/shares/doctor/:token
 // @desc    Public/Doctor portal access: strictly returns only permitted categories
@@ -245,52 +291,20 @@ router.get('/doctor/:token', async (req, res) => {
   }
 });
 
-// @route   GET /api/shares/doctor/all-requests
-// @desc    List all patient consultation requests for the logged-in doctor
-router.get('/doctor/all-requests', protect, async (req, res) => {
-  try {
-    const doctorEmail = req.user.email || '';
-    const doctorName = req.user.name || '';
-    const nameMatch = doctorName.replace(/^Dr\.?\s*/i, '').trim();
-
-    // Match requests directed to this doctor
-    const doctorFilter = [
-      { doctorEmail: doctorEmail },
-    ];
-    if (nameMatch) {
-      doctorFilter.push({ doctorName: new RegExp(nameMatch, 'i') });
-    }
-    // In development/demo, also include general unassigned requests
-    if (process.env.NODE_ENV !== 'production') {
-      doctorFilter.push({ doctorEmail: '' });
-    }
-
-    const query = {
-      $or: doctorFilter,
-      status: { $in: ['pending', 'active', 'rejected'] },
-    };
-
-    const requests = await AccessGrant.find(query)
-      .populate('memberId')
-      .populate('permittedDocuments')
-      .populate('grantedBy', 'name email phone')
-      .sort({ createdAt: -1 });
-
-    res.status(200).json({ success: true, requests });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
 // @route   PUT /api/shares/:id/respond
 // @desc    Doctor accepts or rejects a patient consultation request
-router.put('/:id/respond', protect, async (req, res) => {
+router.put('/:id/respond', protect, requireDoctor, async (req, res) => {
   try {
     const { action, rejectionReason, referralDoctor } = req.body; // action: 'accept' | 'reject'
-    const grant = await AccessGrant.findById(req.params.id);
+    const grant = await findGrantForDoctor(req.params.id, req.user);
 
     if (!grant) {
       return res.status(404).json({ success: false, message: 'Consultation request not found' });
+    }
+
+    // A revoked or expired grant cannot be re-activated by the doctor.
+    if (grant.status === 'revoked' || grant.status === 'expired' || new Date() > grant.expiresAt) {
+      return res.status(409).json({ success: false, message: `Request can no longer be answered (status: ${grant.status})` });
     }
 
     if (action === 'accept') {
@@ -314,19 +328,22 @@ router.put('/:id/respond', protect, async (req, res) => {
 
 // @route   POST /api/shares/:id/comment
 // @desc    Doctor appends clinical consultation advice / comments
-router.post('/:id/comment', protect, async (req, res) => {
+router.post('/:id/comment', protect, requireDoctor, async (req, res) => {
   try {
     const { comment } = req.body;
     if (!comment || !comment.trim()) {
       return res.status(400).json({ success: false, message: 'Comment text required' });
     }
 
-    const grant = await AccessGrant.findById(req.params.id);
+    const grant = await findGrantForDoctor(req.params.id, req.user);
     if (!grant) {
       return res.status(404).json({ success: false, message: 'Consultation grant not found' });
     }
+    if (grant.status !== 'active' || new Date() > grant.expiresAt) {
+      return res.status(403).json({ success: false, message: 'Notes can only be added to an active consultation' });
+    }
 
-    const doctorName = req.user.name || 'Dr. Arvind Mehta';
+    const doctorName = req.user.name;
     grant.doctorNotes.push({
       comment: comment.trim(),
       doctorName,

@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Family = require('../models/Family');
 const Member = require('../models/Member');
-const { protect } = require('../middleware/auth');
+const { protect, getJwtSecret } = require('../middleware/auth');
 const createRateLimiter = require('../middleware/rateLimiter');
 
 const authLimiter = createRateLimiter({
@@ -17,7 +17,7 @@ const authLimiter = createRateLimiter({
 const sendTokenResponse = (user, statusCode, res) => {
   const token = jwt.sign(
     { id: user._id, role: user.role },
-    process.env.JWT_SECRET || 'carecircle_super_secret_jwt_key_2026_gla',
+    getJwtSecret(),
     { expiresIn: '30d' }
   );
 
@@ -61,15 +61,22 @@ router.post('/register', authLimiter, async (req, res) => {
     }
 
     if (role === 'doctor') {
+      // No invented credentials: a doctor must state their own details.
+      const missing = ['specialization', 'hospital', 'registrationNumber'].filter(
+        (f) => typeof req.body[f] !== 'string' || !req.body[f].trim()
+      );
+      if (missing.length) {
+        return res.status(400).json({ success: false, message: `Please provide: ${missing.join(', ')}` });
+      }
       const doctorUser = await User.create({
         name,
         email,
         password,
         phone,
         role: 'doctor',
-        specialization: specialization || 'General Medicine',
-        hospital: hospital || 'Apollo Hospital',
-        registrationNumber: registrationNumber || 'MCI-REG-' + Math.floor(10000 + Math.random() * 90000),
+        specialization: specialization.trim(),
+        hospital: hospital.trim(),
+        registrationNumber: registrationNumber.trim(),
       });
 
       return sendTokenResponse(doctorUser, 201, res);
@@ -95,12 +102,8 @@ router.post('/register', authLimiter, async (req, res) => {
       familyId: family._id,
       fullName: name,
       relation: relation || 'Self',
-      bloodGroup: bloodGroup || 'O+',
-      emergencyContact: {
-        name: name,
-        phone: phone || '',
-        relation: 'Self',
-      },
+      bloodGroup: bloodGroup || 'Unknown',
+      // Left empty on purpose: the owner adds a real contact (someone other than themselves).
     });
 
     family.members.push(selfMember._id);
@@ -168,31 +171,14 @@ router.get('/doctors', async (req, res) => {
 // @desc    Login user & return JWT token (Supports Family Owner and Doctor roles)
 router.post('/login', authLimiter, async (req, res) => {
   try {
-    const { email, password, role } = req.body;
+    const { email, password } = req.body;
 
-    if (!email || !password) {
+    // Strings only: blocks query-operator objects like { "$ne": null }.
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       return res.status(400).json({ success: false, message: 'Please provide email and password' });
     }
 
-    let user = await User.findOne({ email }).select('+password');
-
-    // Auto-seed Demo Doctor only in development / demo mode
-    if (!user && (role === 'doctor' || email.toLowerCase().includes('mehta') || email.toLowerCase().includes('doctor'))) {
-      if (process.env.NODE_ENV === 'production') {
-        return res.status(401).json({ success: false, message: 'Invalid credentials: user not found' });
-      }
-      user = await User.create({
-        name: 'Dr. Arvind Mehta',
-        email: email.toLowerCase(),
-        password: password || 'password123',
-        phone: '+91 98200 12345',
-        role: 'doctor',
-        specialization: 'Senior Consultant Cardiologist',
-        hospital: 'Apollo Heart & Vascular Institute',
-        registrationNumber: 'MCI-CARD-99214',
-      });
-      return sendTokenResponse(user, 200, res);
-    }
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
 
     if (!user) {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });

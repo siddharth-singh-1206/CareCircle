@@ -3,19 +3,17 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const Medication = require('../models/Medication');
 const Member = require('../models/Member');
-const { protect } = require('../middleware/auth');
+const { protect, requireFamily, isSameFamily } = require('../middleware/auth');
 
 // @route   GET /api/medications
 // @desc    Get medications for a member or family
-router.get('/', protect, async (req, res) => {
+router.get('/', protect, requireFamily, async (req, res) => {
   try {
     const { memberId, activeOnly } = req.query;
     const filter = {};
 
     // Tenancy isolation
-    if (req.userFamilyId) {
-      filter.familyId = req.userFamilyId;
-    }
+    filter.familyId = req.userFamilyId;
 
     if (memberId && mongoose.Types.ObjectId.isValid(memberId)) {
       filter.memberId = memberId;
@@ -31,15 +29,13 @@ router.get('/', protect, async (req, res) => {
 
 // @route   GET /api/medications/schedule/today
 // @desc    Get consolidated schedule for today with taken status
-router.get('/schedule/today', protect, async (req, res) => {
+router.get('/schedule/today', protect, requireFamily, async (req, res) => {
   try {
     const { memberId } = req.query;
     const filter = { isActive: true };
 
     // Tenancy isolation
-    if (req.userFamilyId) {
-      filter.familyId = req.userFamilyId;
-    }
+    filter.familyId = req.userFamilyId;
 
     if (memberId && mongoose.Types.ObjectId.isValid(memberId)) {
       filter.memberId = memberId;
@@ -95,7 +91,7 @@ router.get('/schedule/today', protect, async (req, res) => {
 
 // @route   POST /api/medications
 // @desc    Add new medication
-router.post('/', protect, async (req, res) => {
+router.post('/', protect, requireFamily, async (req, res) => {
   try {
     const {
       memberId,
@@ -117,7 +113,7 @@ router.post('/', protect, async (req, res) => {
     }
 
     // Tenancy check
-    if (req.userFamilyId && member.familyId.toString() !== req.userFamilyId.toString()) {
+    if (!isSameFamily(req, member.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot add medications to another family' });
     }
 
@@ -145,7 +141,7 @@ router.post('/', protect, async (req, res) => {
 
 // @route   POST /api/medications/:id/log
 // @desc    Mark a dose as taken, missed, or skipped for a specific slot
-router.post('/:id/log', protect, async (req, res) => {
+router.post('/:id/log', protect, requireFamily, async (req, res) => {
   try {
     const { date, timeSlot, status } = req.body;
     const medDate = date || new Date().toISOString().split('T')[0];
@@ -156,7 +152,7 @@ router.post('/:id/log', protect, async (req, res) => {
     }
 
     // Tenancy check
-    if (req.userFamilyId && medication.familyId.toString() !== req.userFamilyId.toString()) {
+    if (!isSameFamily(req, medication.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot modify another family\'s medication' });
     }
 
@@ -190,7 +186,7 @@ router.post('/:id/log', protect, async (req, res) => {
 
 // @route   PUT /api/medications/:id
 // @desc    Update medication
-router.put('/:id', protect, async (req, res) => {
+router.put('/:id', protect, requireFamily, async (req, res) => {
   try {
     let medication = await Medication.findById(req.params.id);
     if (!medication) {
@@ -198,7 +194,7 @@ router.put('/:id', protect, async (req, res) => {
     }
 
     // Tenancy check
-    if (req.userFamilyId && medication.familyId.toString() !== req.userFamilyId.toString()) {
+    if (!isSameFamily(req, medication.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot modify another family\'s medication' });
     }
 
@@ -235,7 +231,7 @@ router.put('/:id', protect, async (req, res) => {
 
 // @route   DELETE /api/medications/:id
 // @desc    Delete medication
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', protect, requireFamily, async (req, res) => {
   try {
     const medication = await Medication.findById(req.params.id);
     if (!medication) {
@@ -243,7 +239,7 @@ router.delete('/:id', protect, async (req, res) => {
     }
 
     // Tenancy check
-    if (req.userFamilyId && medication.familyId.toString() !== req.userFamilyId.toString()) {
+    if (!isSameFamily(req, medication.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot delete another family\'s medication' });
     }
 

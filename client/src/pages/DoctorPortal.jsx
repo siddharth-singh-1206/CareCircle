@@ -163,11 +163,21 @@ export default function DoctorPortal() {
           }
         } catch (e) {}
 
-        const res = await axios.get(`/api/shares/doctor/${token}`).catch(() => null);
-        if (res?.data?.success && res.data.data) {
-          setData(res.data.data);
-        } else {
-          setData(activeData);
+        try {
+          const res = await axios.get(`/api/shares/doctor/${token}`);
+          if (res?.data?.success && res.data.data) {
+            setData(res.data.data);
+          } else {
+            setError('This access link could not be loaded.');
+          }
+        } catch (err) {
+          if (err.response) {
+            // Server refused (invalid, pending, declined, revoked, expired): show why, never demo data.
+            setError(err.response.data?.message || 'This access link is not valid.');
+          } else {
+            // Server unreachable: offline demo mode only.
+            setData(activeData);
+          }
         }
       } finally {
         setLoading(false);

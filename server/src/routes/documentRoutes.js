@@ -3,22 +3,41 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const Document = require('../models/Document');
 const Member = require('../models/Member');
+const AccessGrant = require('../models/AccessGrant');
 const upload = require('../middleware/upload');
-const { protect } = require('../middleware/auth');
+const { protect, requireFamily, isSameFamily } = require('../middleware/auth');
+
+// A doctor may open a document only through an active, unexpired grant that
+// covers this member, the document's category and (if set) this exact document.
+const doctorCanAccessDocument = async (user, doc) => {
+  if (!user || user.role !== 'doctor') return false;
+  const grants = await AccessGrant.find({
+    ...AccessGrant.doctorMatch(user),
+    memberId: doc.memberId,
+    status: 'active',
+    expiresAt: { $gt: new Date() },
+  });
+  return grants.some((grant) => {
+    const allowedCats = (grant.permittedCategories || []).flatMap(
+      (c) => AccessGrant.DOC_CATEGORY_MAP[c] || []
+    );
+    if (!allowedCats.includes(doc.category)) return false;
+    const docs = grant.permittedDocuments || [];
+    return docs.length === 0 || docs.some((id) => id.toString() === doc._id.toString());
+  });
+};
 const fs = require('fs');
 const path = require('path');
 
 // @route   GET /api/documents
 // @desc    Get medical documents with filtering (isolated to requester's family)
-router.get('/', protect, async (req, res) => {
+router.get('/', protect, requireFamily, async (req, res) => {
   try {
     const { memberId, category } = req.query;
     const filter = {};
 
     // Tenancy isolation: restrict to user's family
-    if (req.userFamilyId) {
-      filter.familyId = req.userFamilyId;
-    }
+    filter.familyId = req.userFamilyId;
 
     if (memberId) {
       if (!mongoose.Types.ObjectId.isValid(memberId)) {
@@ -40,7 +59,7 @@ router.get('/', protect, async (req, res) => {
 
 // @route   POST /api/documents
 // @desc    Upload document file and create record
-router.post('/', protect, upload.single('file'), async (req, res) => {
+router.post('/', protect, requireFamily, upload.single('file'), async (req, res) => {
   try {
     const { memberId, title, category, doctorOrLab, recordDate, notes } = req.body;
 
@@ -54,7 +73,7 @@ router.post('/', protect, upload.single('file'), async (req, res) => {
     }
 
     // Tenancy check: Ensure member belongs to requester's family
-    if (req.userFamilyId && member.familyId.toString() !== req.userFamilyId.toString()) {
+    if (!isSameFamily(req, member.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot upload records to another family' });
     }
 
@@ -90,9 +109,8 @@ router.get('/:id/file', protect, async (req, res) => {
     }
 
     // Tenancy check: Ensure document belongs to requester's family (or authorized doctor)
-    const isFamilyOwner = req.userFamilyId && doc.familyId.toString() === req.userFamilyId.toString();
-    const isDoctor = req.user && req.user.role === 'doctor';
-    if (!isFamilyOwner && !isDoctor && process.env.NODE_ENV === 'production') {
+    const allowed = isSameFamily(req, doc.familyId) || (await doctorCanAccessDocument(req.user, doc));
+    if (!allowed) {
       return res.status(403).json({ success: false, message: 'Forbidden: Access to this record is denied' });
     }
 
@@ -113,7 +131,7 @@ router.get('/:id/file', protect, async (req, res) => {
 
 // @route   DELETE /api/documents/:id
 // @desc    Delete document record & local file
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', protect, requireFamily, async (req, res) => {
   try {
     const doc = await Document.findById(req.params.id);
     if (!doc) {
@@ -121,7 +139,7 @@ router.delete('/:id', protect, async (req, res) => {
     }
 
     // Tenancy check: Ensure document belongs to requester's family
-    if (req.userFamilyId && doc.familyId.toString() !== req.userFamilyId.toString()) {
+    if (!isSameFamily(req, doc.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot delete another family\'s document' });
     }
 

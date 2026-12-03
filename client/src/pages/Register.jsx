@@ -24,7 +24,7 @@ export default function Register() {
     phone: '',
     // Family specific
     familyName: '',
-    bloodGroup: 'O+',
+    bloodGroup: 'Unknown',
     // Doctor specific
     specialization: 'Cardiology (Heart & Vascular)',
     hospital: '',
@@ -50,22 +50,7 @@ export default function Register() {
       const res = await register(payload);
       setLoading(false);
       if (res.success) {
-        // If doctor registered, also update local directory of doctors
         if (role === 'doctor') {
-          try {
-            const existing = JSON.parse(localStorage.getItem('carecircle_registered_doctors') || '[]');
-            const newDoc = {
-              _id: 'doc-' + Date.now(),
-              name: formData.name,
-              email: formData.email,
-              specialization: formData.specialization,
-              hospital: formData.hospital || 'Apollo Hospital',
-              registrationNumber: formData.registrationNumber || 'MCI-REG-99120',
-            };
-            localStorage.setItem('carecircle_registered_doctors', JSON.stringify([newDoc, ...existing]));
-          } catch (e) {
-            console.warn(e);
-          }
           navigate('/doctor');
         } else {
           navigate('/');
@@ -233,6 +218,7 @@ export default function Register() {
                   value={formData.bloodGroup}
                   onChange={(e) => setFormData({ ...formData, bloodGroup: e.target.value })}
                 >
+                  <option value="Unknown">Don't know</option>
                   <option value="A+">A+</option>
                   <option value="A-">A-</option>
                   <option value="B+">B+</option>
