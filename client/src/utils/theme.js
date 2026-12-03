@@ -9,7 +9,7 @@ export const currentTheme = () => storedTheme() || (systemDark() ? 'dark' : 'lig
 export const applyTheme = (theme) => {
   document.documentElement.classList.toggle('dark', theme === 'dark');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0A1517' : '#EEF5F2');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#EEF5F2');
 };
 
 export const setTheme = (theme) => {
