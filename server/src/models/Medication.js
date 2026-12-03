@@ -73,9 +73,11 @@ const medicationSchema = new mongoose.Schema({
   endDate: {
     type: Date,
   },
+  // null = stock not tracked
   stockLeft: {
     type: Number,
-    default: 30,
+    default: null,
+    min: 0,
   },
   isActive: {
     type: Boolean,

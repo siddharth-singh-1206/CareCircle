@@ -67,6 +67,9 @@ const accessGrantSchema = new mongoose.Schema({
     default: 'routine',
   },
   // If doctor rejects request
+  respondedAt: {
+    type: Date,
+  },
   rejectionReason: {
     type: String,
     trim: true,
@@ -113,6 +116,35 @@ accessGrantSchema.statics.generateAccessCredentials = function () {
   const token = crypto.randomBytes(24).toString('hex');
   const passcode = Math.floor(100000 + Math.random() * 900000).toString(); // 6-digit PIN
   return { token, passcode };
+};
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Query fragment selecting grants addressed to this doctor user.
+ * Grants with a doctorEmail match on email only; grants created without an
+ * email fall back to an anchored, escaped name match.
+ */
+accessGrantSchema.statics.doctorMatch = function (user) {
+  const clauses = [];
+  if (user && user.email) {
+    clauses.push({ doctorEmail: user.email.toLowerCase() });
+  }
+  const bareName = ((user && user.name) || '').replace(/^Dr\.?\s*/i, '').trim();
+  if (bareName) {
+    clauses.push({
+      doctorEmail: { $in: ['', null] },
+      doctorName: new RegExp(`^(Dr\\.?\\s*)?${escapeRegex(bareName)}\\b`, 'i'),
+    });
+  }
+  // No identifying data: match nothing.
+  return clauses.length ? { $or: clauses } : { _id: null };
+};
+
+// Document categories unlocked by each grant permission.
+accessGrantSchema.statics.DOC_CATEGORY_MAP = {
+  prescriptions: ['Prescription'],
+  lab_reports: ['Lab Report', 'Scan/X-Ray'],
 };
 
 module.exports = mongoose.model('AccessGrant', accessGrantSchema);

@@ -17,7 +17,7 @@ const userSchema = new mongoose.Schema({
   password: {
     type: String,
     required: [true, 'Please provide a password'],
-    minlength: 6,
+    minlength: [8, 'Password must be at least 8 characters'],
     select: false,
   },
   phone: {
@@ -47,6 +47,21 @@ const userSchema = new mongoose.Schema({
   avatar: {
     type: String,
     default: '',
+  },
+  // Sign-in tokens issued before this moment are no longer accepted
+  // (set on password change, reset and "sign out everywhere").
+  tokensValidAfter: {
+    type: Date,
+    select: false,
+  },
+  // Password reset: only a hash of the emailed token is stored.
+  resetTokenHash: {
+    type: String,
+    select: false,
+  },
+  resetTokenExpires: {
+    type: Date,
+    select: false,
   },
   createdAt: {
     type: Date,

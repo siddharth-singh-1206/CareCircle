@@ -29,8 +29,11 @@ router.get('/:code', emergencyLimiter, async (req, res) => {
     // 2. Chronic conditions
     // 3. Ongoing medications
     const [allergies, chronicConditions, activeMeds] = await Promise.all([
-      HealthRecord.find({ memberId: member._id, type: 'allergy' }).sort({ severity: -1 }),
-      HealthRecord.find({ memberId: member._id, type: 'chronic_condition' }),
+      // Public endpoint: return only the fields the emergency page shows.
+      HealthRecord.find({ memberId: member._id, type: 'allergy' }).select('title severity notes'),
+      HealthRecord.find({ memberId: member._id, type: 'chronic_condition', isOngoing: { $ne: false } }).select(
+        'title notes diagnosedDate'
+      ),
       Medication.find({ memberId: member._id, isActive: true }),
     ]);
 
@@ -44,7 +47,7 @@ router.get('/:code', emergencyLimiter, async (req, res) => {
         dateOfBirth: member.dateOfBirth,
         emergencyContact: member.emergencyContact,
         primaryDoctor: member.primaryDoctor,
-        insuranceInfo: member.insuranceInfo,
+        // insuranceInfo deliberately omitted: this endpoint is public.
         emergencyCode: member.emergencyCode,
         criticalAllergies: allergies,
         chronicConditions: chronicConditions,

@@ -10,6 +10,13 @@ const AccessGrant = require('./models/AccessGrant');
 
 dotenv.config();
 
+// The seed deletes ALL data before inserting the demo family. Never let it run
+// against a production database by accident.
+if (process.env.NODE_ENV === 'production' && !process.argv.includes('--force')) {
+  console.error('Refusing to seed: NODE_ENV is production and seeding deletes all data. Use --force only on a throwaway database.');
+  process.exit(1);
+}
+
 const seedData = async () => {
   try {
     const connUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/carecircle';
@@ -356,14 +363,26 @@ const seedData = async () => {
       },
     ]);
 
-    // 7. Create Doctor Access Grant
+    // 7. Demo doctor account (receives the grant below by email)
+    await User.create({
+      name: 'Dr. Arvind Mehta',
+      email: 'dr.mehta@apollo.com',
+      password: 'password123',
+      phone: '+91 98200 12345',
+      role: 'doctor',
+      specialization: 'Senior Consultant Cardiologist',
+      hospital: 'Apollo Heart & Vascular Institute',
+      registrationNumber: 'MCI-CARD-99214',
+    });
+
+    // 8. Create Doctor Access Grant
     const { token, passcode } = AccessGrant.generateAccessCredentials();
     await AccessGrant.create({
       familyId: family._id,
       memberId: grandfather._id,
       grantedBy: owner._id,
       doctorName: 'Dr. Arvind Mehta (Cardiologist)',
-      doctorEmail: 'dr.mehta@apollohospitals.demo',
+      doctorEmail: 'dr.mehta@apollo.com',
       accessToken: 'demo-doctor-grant-ramesh',
       accessPasscode: '123456',
       permittedCategories: ['overview', 'medications', 'vitals', 'prescriptions'],
@@ -374,6 +393,7 @@ const seedData = async () => {
     console.log('🎉 Seed Data Created Successfully!');
     console.log('----------------------------------------------------');
     console.log('👨‍👩‍👧‍👦 Family Owner: siddharth@carecircle.com / password123');
+    console.log('🩺 Doctor: dr.mehta@apollo.com / password123');
     console.log('🚨 Grandfather Emergency URL: /emergency/EMG-RAMESH74');
     console.log('🩺 Doctor Portal Demo Access URL: /doctor-access/demo-doctor-grant-ramesh');
     console.log('----------------------------------------------------');

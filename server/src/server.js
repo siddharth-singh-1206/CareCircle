@@ -1,110 +1,49 @@
-const express = require('express');
-const cors = require('cors');
-const morgan = require('morgan');
 const dotenv = require('dotenv');
-const path = require('path');
-const connectDB = require('./config/db');
 
-// Load environment variables
+// Load environment variables before anything reads them.
 dotenv.config();
 
-// Connect to Database
-connectDB();
+// Fail fast if production is started without a JWT secret.
+require('./middleware/auth').getJwtSecret();
 
-const app = express();
+const connectDB = require('./config/db');
+const app = require('./app');
 
-// Security Headers Middleware
-app.use((req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  res.setHeader('X-XSS-Protection', '1; mode=block');
-  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  next();
-});
-
-// Middlewares & Controlled CORS
-const allowedOrigins = [
-  process.env.CLIENT_URL || 'http://localhost:5173',
-  'http://localhost:3000',
-  'http://127.0.0.1:5173',
-  'http://127.0.0.1:3000',
-];
-app.use(
-  cors({
-    origin: function (origin, callback) {
-      if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
-        return callback(null, true);
-      }
-      return callback(new Error('CORS policy: Access denied for this origin'));
-    },
-    credentials: true,
-  })
-);
-
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(morgan('dev'));
-
-// Static folder for uploaded medical records / reports (sample records remain accessible for prototype viva)
-app.use(
-  '/uploads',
-  (req, res, next) => {
-    // Whitelist demo sample reports for presentations
-    if (req.path.includes('sample-')) {
-      return next();
-    }
-    // In production, block direct unauthenticated access to uploaded medical files
-    if (process.env.NODE_ENV === 'production' && !req.headers.authorization) {
-      return res.status(401).json({ success: false, message: 'Authentication required to access medical records' });
-    }
-    next();
-  },
-  express.static(path.join(__dirname, '../uploads'))
-);
-
-// Mount API Routes
-app.use('/api/auth', require('./routes/authRoutes'));
-app.use('/api/family', require('./routes/familyRoutes'));
-app.use('/api/members', require('./routes/memberRoutes'));
-app.use('/api/records', require('./routes/recordRoutes'));
-app.use('/api/medications', require('./routes/medicationRoutes'));
-app.use('/api/documents', require('./routes/documentRoutes'));
-app.use('/api/shares', require('./routes/shareRoutes'));
-app.use('/api/emergency', require('./routes/emergencyRoutes'));
-
-// Root API welcome
-app.get('/', (req, res) => {
-  res.status(200).json({
-    app: 'CareCircle - Family Health Management Platform',
-    status: 'active',
-    documentation: '/api/health',
-    version: '1.0.1',
-  });
-});
-
-// Base health check & diagnostics
-app.get('/api/health', (req, res) => {
-  const uptime = process.uptime();
-  res.status(200).json({
-    status: 'online',
-    app: 'CareCircle - Family Health Management Platform API',
-    version: '1.0.1',
-    uptime: `${Math.floor(uptime / 60)}m ${Math.floor(uptime % 60)}s`,
-    timestamp: new Date().toISOString(),
-    environment: process.env.NODE_ENV || 'development',
-  });
-});
-
-// Error handling middleware
-app.use((err, req, res, next) => {
-  console.error('Server Error:', err.stack);
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || 'Internal Server Error',
-  });
-});
+const { mailSetupProblems, verifyMail, mailErrorHint } = require('./utils/mailer');
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 CareCircle API Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
-});
+
+// Say at startup whether password reset emails will work, so a missing or
+// wrong mail setup shows up in the logs rather than when someone is locked out.
+const checkMail = () => {
+  const production = process.env.NODE_ENV === 'production';
+  const problems = mailSetupProblems();
+  if (problems.length) {
+    if (!production) {
+      console.log('ℹ️  Email not set up: password reset links are printed here instead.');
+      return;
+    }
+    console.error('⚠️  Password reset emails will not work:');
+    problems.forEach((p) => console.error(`   - ${p}`));
+    return;
+  }
+  verifyMail()
+    .then(() => console.log(`📧 Mail server ready (${process.env.SMTP_HOST})`))
+    .catch((err) => {
+      console.error(`⚠️  Cannot log in to the mail server ${process.env.SMTP_HOST}: ${err.message}`);
+      const hint = mailErrorHint(err);
+      if (hint) console.error(`   ${hint}`);
+    });
+};
+
+// Start accepting requests only once the database is reachable.
+connectDB()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`🚀 CareCircle API Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+      checkMail();
+    });
+  })
+  .catch(() => {
+    process.exit(1);
+  });

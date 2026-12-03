@@ -2,11 +2,11 @@ const express = require('express');
 const router = express.Router();
 const Family = require('../models/Family');
 const Member = require('../models/Member');
-const { protect } = require('../middleware/auth');
+const { protect, requireFamily } = require('../middleware/auth');
 
 // @route   GET /api/family
 // @desc    Get current user's family with member list
-router.get('/', protect, async (req, res) => {
+router.get('/', protect, requireFamily, async (req, res) => {
   try {
     let family = await Family.findOne({ ownerId: req.user._id }).populate('members');
     if (!family) {
@@ -24,7 +24,7 @@ router.get('/', protect, async (req, res) => {
 
 // @route   PUT /api/family
 // @desc    Update family name / notes
-router.put('/', protect, async (req, res) => {
+router.put('/', protect, requireFamily, async (req, res) => {
   try {
     const { familyName, notes } = req.body;
     let family = await Family.findOne({ ownerId: req.user._id });

@@ -10,6 +10,7 @@ const connectDB = async () => {
   } catch (error) {
     console.error(`❌ MongoDB Connection Error: ${error.message}`);
     console.warn(`💡 Tip: Ensure MongoDB is running locally on port 27017, or set MONGODB_URI in your .env file to a free MongoDB Atlas cluster connection string.`);
+    throw error;
   }
 };
 
