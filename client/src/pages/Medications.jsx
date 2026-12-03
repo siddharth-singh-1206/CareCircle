@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../components/Dialog';
+import Skeleton from '../components/Skeleton';
 
 export const SLOTS = ['Morning', 'Afternoon', 'Evening', 'Night'];
 const SLOT_ICON = { Morning: Sunrise, Afternoon: Sun, Evening: Sunset, Night: Moon };
@@ -49,6 +51,7 @@ const inputCls =
 const labelCls = 'block text-sm font-semibold text-slate-700 mb-1.5';
 
 export default function Medications() {
+  const dialog = useDialog();
   const { members } = useAuth();
   const [meds, setMeds] = useState([]);
   const [schedule, setSchedule] = useState([]);
@@ -123,9 +126,10 @@ export default function Medications() {
   };
 
   // ---- add / edit
-  const openAdd = () => {
+  const openAdd = (forMemberId) => {
     setEditing(null);
-    setForm({ ...EMPTY_FORM, memberId: filter !== 'all' ? filter : members?.[0]?._id || '', startDate: localDate() });
+    const memberId = typeof forMemberId === 'string' ? forMemberId : filter !== 'all' ? filter : members?.[0]?._id || '';
+    setForm({ ...EMPTY_FORM, memberId, startDate: localDate() });
     setFormError('');
     setShowModal(true);
   };
@@ -213,13 +217,20 @@ export default function Medications() {
   };
 
   const refill = async (med) => {
-    const input = window.prompt(`How many doses of ${med.medicineName} did you add?`, '30');
+    const input = await dialog.prompt({
+      title: `Refill ${med.medicineName}`,
+      body: typeof med.stockLeft === 'number' ? `${med.stockLeft} doses left now.` : undefined,
+      label: 'Doses added',
+      defaultValue: '30',
+      inputType: 'number',
+      confirmLabel: 'Add to stock',
+      validate: (v) => {
+        const n = Number(v);
+        return Number.isInteger(n) && n > 0 && n <= 1000 ? '' : 'Enter a whole number between 1 and 1000.';
+      },
+    });
     if (input === null) return;
     const qty = Number(input);
-    if (!Number.isInteger(qty) || qty <= 0 || qty > 1000) {
-      showNotice('error', 'Enter a whole number between 1 and 1000.');
-      return;
-    }
     try {
       await api.put(`/medications/${med._id}`, { stockLeft: (typeof med.stockLeft === 'number' ? med.stockLeft : 0) + qty });
       showNotice('success', `Added ${qty} doses to ${med.medicineName}.`);
@@ -230,7 +241,7 @@ export default function Medications() {
   };
 
   const remove = async (med) => {
-    if (!window.confirm(`Delete ${med.medicineName}? Its dose history will be deleted too.`)) return;
+    if (!(await dialog.confirm({ title: `Delete ${med.medicineName}?`, body: 'Its dose history will be deleted too.', confirmLabel: 'Delete', danger: true }))) return;
     try {
       await api.delete(`/medications/${med._id}`);
       showNotice('success', `${med.medicineName} was deleted.`);
@@ -318,7 +329,7 @@ export default function Medications() {
           </div>
 
           {loading ? (
-            <p className="text-sm text-slate-500">Loading…</p>
+            <Skeleton rows={3} />
           ) : visibleSchedule.length === 0 ? (
             <p className="text-sm text-slate-500 italic">No scheduled doses today.</p>
           ) : (
@@ -341,10 +352,10 @@ export default function Medications() {
                           key={key}
                           className={`p-3 rounded-2xl border text-sm space-y-2 ${
                             d.status === 'taken'
-                              ? 'bg-emerald-50/70 border-emerald-200'
+                              ? 'bg-emerald-50 border-emerald-200'
                               : d.status === 'missed'
-                              ? 'bg-rose-50/60 border-rose-200'
-                              : 'bg-slate-50 border-slate-200'
+                              ? 'bg-white border-slate-300'
+                              : 'bg-white border-line'
                           }`}
                         >
                           <div>
@@ -427,7 +438,12 @@ export default function Medications() {
                   </span>
                 </div>
                 {list.length === 0 ? (
-                  <p className="text-sm text-slate-500 italic">No medicines added.</p>
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-dashed border-line">
+                    <p className="text-sm text-slate-600">No medicines for {member.fullName.split(' ')[0]} yet.</p>
+                    <button type="button" onClick={() => openAdd(String(member._id))} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-line text-brand-800 text-sm font-semibold cursor-pointer">
+                      <Plus className="w-4 h-4" /> Add medicine
+                    </button>
+                  </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {list.map((med) => {
@@ -437,7 +453,7 @@ export default function Medications() {
                         <div
                           key={med._id}
                           className={`p-4 rounded-2xl border space-y-2 ${
-                            med.isActive ? 'bg-canvas border-slate-200' : 'bg-slate-50 border-slate-200 opacity-70'
+                            med.isActive ? 'bg-white border-line' : 'bg-canvas border-line opacity-75'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">

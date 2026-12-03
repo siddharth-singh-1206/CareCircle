@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../components/Dialog';
+import Skeleton from '../components/Skeleton';
 
 export const CATEGORY_LABELS = {
   overview: 'Basic profile & blood group',
@@ -58,6 +60,7 @@ const labelCls = 'block text-sm font-semibold text-slate-700 mb-1.5';
 const shareLink = (token) => `${window.location.origin}/doctor-access/${token}`;
 
 export default function DoctorSharing() {
+  const dialog = useDialog();
   const { members } = useAuth();
   const [params, setParams] = useSearchParams();
   const [grants, setGrants] = useState([]);
@@ -210,13 +213,18 @@ export default function DoctorSharing() {
       setCopied(grant._id);
       setTimeout(() => setCopied(''), 2500);
     } catch (e) {
-      window.prompt('Copy this link:', shareLink(grant.accessToken));
+      await dialog.prompt({ title: 'Copy this link', body: 'Your browser blocked automatic copying. Select the link and copy it.', defaultValue: shareLink(grant.accessToken), readOnly: true });
     }
   };
 
   const revoke = async (grant) => {
-    if (!window.confirm(`Stop ${grant.doctorName}'s access to ${grant.memberId?.fullName || 'this record'}? The link will stop working immediately.`))
-      return;
+    const ok = await dialog.confirm({
+      title: `Stop ${grant.doctorName}'s access?`,
+      body: `${grant.doctorName} will no longer see ${grant.memberId?.fullName || 'this record'}. The link stops working immediately.`,
+      confirmLabel: 'Stop access',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api.put(`/shares/${grant._id}/revoke`);
       showNotice('success', `Access for ${grant.doctorName} was revoked.`);
@@ -396,16 +404,22 @@ export default function DoctorSharing() {
       )}
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading…</p>
+        <Skeleton rows={2} />
       ) : (
         hasMembers && (
           <>
             <section className="space-y-3">
               <h2 className="text-sm font-semibold text-slate-500">Current ({groups.current.length})</h2>
               {groups.current.length === 0 ? (
-                <div className="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-line">
-                  <Share2 className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                  Nothing shared right now.
+                <div className="bg-white rounded-2xl p-6 text-center border border-line space-y-3">
+                  <Share2 className="w-8 h-8 text-slate-400 mx-auto" />
+                  <div>
+                    <p className="text-base font-semibold text-slate-900">Nothing shared right now</p>
+                    <p className="text-sm text-slate-600">Give a doctor time-limited access to one family member's record.</p>
+                  </div>
+                  <button type="button" onClick={() => openForm()} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-line text-brand-800 text-sm font-semibold cursor-pointer">
+                    <Plus className="w-4 h-4" /> Share with a doctor
+                  </button>
                 </div>
               ) : (
                 groups.current.map((g) => <GrantCard key={g._id} g={g} />)

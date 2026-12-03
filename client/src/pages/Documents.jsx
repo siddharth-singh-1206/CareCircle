@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../components/Dialog';
+import Skeleton from '../components/Skeleton';
 
 export const DOC_CATEGORIES = ['Prescription', 'Lab Report', 'Scan/X-Ray', 'Discharge Summary', 'Vaccine Certificate', 'Other'];
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx';
@@ -43,6 +45,7 @@ export const fetchDocumentBlobUrl = async (docId) => {
 };
 
 export default function Documents() {
+  const dialog = useDialog();
   const { members } = useAuth();
   const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -127,7 +130,7 @@ export default function Documents() {
   };
 
   const deleteDoc = async (doc) => {
-    if (!window.confirm(`Delete "${doc.title}"? The file will be permanently removed.`)) return;
+    if (!(await dialog.confirm({ title: `Delete ${doc.title}?`, body: 'The file will be permanently removed.', confirmLabel: 'Delete', danger: true }))) return;
     setBusyId(doc._id);
     try {
       await api.delete(`/documents/${doc._id}`);
@@ -294,18 +297,25 @@ export default function Documents() {
             </div>
 
             {loading ? (
-              <p className="text-sm text-slate-500">Loading…</p>
+              <Skeleton variant="cards" rows={4} />
             ) : visible.length === 0 ? (
-              <div className="py-10 text-center space-y-2">
-                <Folder className="w-10 h-10 text-slate-300 mx-auto" />
-                <p className="text-base text-slate-500">{docs.length === 0 ? 'No documents uploaded yet.' : 'No documents match this filter.'}</p>
+              <div className="py-10 text-center space-y-3">
+                <Folder className="w-10 h-10 text-slate-400 mx-auto" />
+                <p className="text-base text-slate-600">
+                  {docs.length === 0 ? 'No documents yet. Add prescriptions, lab reports or scans.' : 'No documents match this filter.'}
+                </p>
+                {docs.length === 0 && hasMembers && (
+                  <button type="button" onClick={openUpload} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-line text-brand-800 text-sm font-semibold cursor-pointer">
+                    <Upload className="w-4 h-4" /> Upload document
+                  </button>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {visible.map((d) => {
                   const busy = busyId === d._id;
                   return (
-                    <div key={d._id} className="p-4 rounded-2xl border border-slate-200 bg-canvas space-y-2">
+                    <div key={d._id} className="p-4 rounded-2xl border border-line bg-white hover:border-brand-300 transition-colors space-y-2">
                       <div className="flex items-start gap-3">
                         <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
                           <FileText className="w-5 h-5" />

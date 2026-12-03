@@ -275,18 +275,7 @@ export default function TopNavbar({ onMenu }) {
           )}
         </div>
       ) : (
-        <div className="flex-1 text-sm font-semibold text-slate-600 truncate">
-          {[user?.specialization, user?.hospital, user?.registrationNumber ? `Reg. ${user.registrationNumber}` : '']
-            .filter(Boolean)
-            .join(' • ')}
-        </div>
-      )}
-
-      {!isDoctor && family?.familyName && (
-        <div className="hidden md:flex items-center gap-2 text-sm font-semibold text-slate-700">
-          <span className="w-2 h-2 rounded-full bg-brand-500"></span>
-          {family.familyName}
-        </div>
+        <div className="flex-1" />
       )}
 
       <div className="flex items-center gap-3 shrink-0">

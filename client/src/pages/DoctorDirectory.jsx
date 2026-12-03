@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, Stethoscope, Building2, BadgeCheck, Share2 } from 'lucide-react';
 import api from '../services/api';
 import { getInitials } from './FamilyMembers';
+import Skeleton from '../components/Skeleton';
 
 // Lists doctors who have registered on CareCircle. Registration details are
 // self-declared by the doctor and are shown as such (not "verified").
@@ -79,7 +80,7 @@ export default function DoctorDirectory() {
       {loadError && <div className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading…</p>
+        <Skeleton variant="cards" rows={2} />
       ) : visible.length === 0 ? (
         <div className="bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border border-line">
           <Stethoscope className="w-8 h-8 text-slate-300 mx-auto mb-2" />

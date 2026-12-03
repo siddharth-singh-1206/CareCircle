@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import MemberHealthModal from '../components/MemberHealthModal';
 import SeverityLabel from '../components/SeverityLabel';
+import { useDialog } from '../components/Dialog';
 
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
 // Red is reserved for Critical allergies; everything else stays neutral.
@@ -69,6 +70,7 @@ const inputCls =
 const labelCls = 'block text-sm font-semibold text-slate-700 mb-1.5';
 
 export default function FamilyMembers() {
+  const dialog = useDialog();
   const { members, refreshMembers } = useAuth();
   const [searchFilter, setSearchFilter] = useState('');
   const [tabFilter, setTabFilter] = useState('All');
@@ -208,12 +210,13 @@ export default function FamilyMembers() {
   };
 
   const handleDeleteMember = async (member) => {
-    if (
-      !window.confirm(
-        `Remove ${member.fullName}? Their medicines, health records and documents will be permanently deleted.`
-      )
-    )
-      return;
+    const ok = await dialog.confirm({
+      title: `Remove ${member.fullName}?`,
+      body: 'Their medicines, health records and documents will be permanently deleted.',
+      confirmLabel: 'Remove',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api.delete(`/members/${member._id}`);
       showNotice('success', `${member.fullName} was removed.`);
@@ -381,7 +384,7 @@ export default function FamilyMembers() {
                   </div>
                 )}
 
-                <div className="p-3.5 rounded-2xl bg-slate-50 space-y-2 text-sm">
+                <div className="p-3.5 rounded-xl border border-line space-y-2 text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 flex items-center gap-1.5 shrink-0">
                       <Stethoscope className="w-3.5 h-3.5 text-brand-600" />

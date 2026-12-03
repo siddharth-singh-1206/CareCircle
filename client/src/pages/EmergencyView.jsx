@@ -382,7 +382,7 @@ export default function EmergencyView() {
               {conditions.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {conditions.map((c) => (
-                    <div key={c._id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                    <div key={c._id} className="p-3.5 rounded-xl bg-white border border-line space-y-1">
                       <h4 className="font-semibold text-slate-900 text-sm">{c.title}</h4>
                       {c.diagnosedDate && (
                         <span className="text-xs text-slate-500">Diagnosed: {formatDate(c.diagnosedDate)}</span>
@@ -407,7 +407,7 @@ export default function EmergencyView() {
                   {medications.map((med, idx) => (
                     <div
                       key={idx}
-                      className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2"
+                      className="p-3.5 rounded-xl bg-white border border-line flex items-center justify-between gap-2"
                     >
                       <div>
                         <h4 className="font-semibold text-slate-900 text-sm">{med.medicineName}</h4>

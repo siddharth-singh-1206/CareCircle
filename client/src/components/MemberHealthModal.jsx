@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import SeverityLabel from './SeverityLabel';
+import Skeleton from './Skeleton';
+import { useDialog } from './Dialog';
 
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
 
@@ -189,6 +191,7 @@ function RecordForm({ type, onSave, onCancel, saving, error }) {
 const Empty = ({ children }) => <p className="text-sm text-slate-500 italic">{children}</p>;
 
 export default function MemberHealthModal({ isOpen, onClose, member, onSelectDashboardMember, onChanged }) {
+  const dialog = useDialog();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [notes, setNotes] = useState([]);
@@ -261,13 +264,13 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
   };
 
   const deleteRecord = async (record, label) => {
-    if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return;
+    if (!(await dialog.confirm({ title: `Delete ${label}?`, body: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
     try {
       await api.delete(`/records/${record._id}`);
       await load();
       if (onChanged) onChanged();
     } catch (err) {
-      window.alert(err.response?.data?.message || 'Could not delete. Please try again.');
+      await dialog.alert({ title: 'Could not delete', body: err.response?.data?.message || 'Please try again.', danger: true });
     }
   };
 
@@ -366,7 +369,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
 
         {/* Body */}
         <div className="p-5 sm:p-6 overflow-y-auto space-y-5 bg-canvas flex-1">
-          {loading && <div className="text-center text-base text-slate-500 font-semibold py-6">Loading profile…</div>}
+          {loading && <Skeleton rows={4} label="Loading profile" />}
           {error && <div className="px-4 py-3 rounded-xl bg-rose-50 text-rose-800 text-sm font-semibold">{error}</div>}
 
           {!loading && !error && (
@@ -508,7 +511,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                 {conditions.length > 0 ? (
                   <div className="space-y-2">
                     {conditions.map((c) => (
-                      <div key={c._id} className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 text-sm">
+                      <div key={c._id} className="p-3 rounded-xl border border-line bg-white text-sm">
                         <div className="flex items-center justify-between gap-2">
                           <strong className="text-slate-900 font-semibold block">{c.title}</strong>
                           <DeleteBtn onClick={() => deleteRecord(c, c.title)} />
@@ -577,7 +580,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                     {surgeries.map((sx) => (
                       <div
                         key={sx._id}
-                        className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 text-sm flex items-center justify-between gap-2"
+                        className="p-3 rounded-xl border border-line bg-white text-sm flex items-center justify-between gap-2"
                       >
                         <div>
                           <strong className="text-slate-900 font-semibold block">{sx.title}</strong>

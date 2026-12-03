@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from './Dialog';
 import {
   LayoutDashboard,
   Users,
@@ -15,7 +16,8 @@ import {
 } from 'lucide-react';
 
 export default function Sidebar({ open = false, onClose }) {
-  const { user, members, logout } = useAuth();
+  const dialog = useDialog();
+  const { user, family, members, logout } = useAuth();
   const navigate = useNavigate();
   const isDoctor = user?.role === 'doctor';
 
@@ -144,15 +146,15 @@ export default function Sidebar({ open = false, onClose }) {
       <div className="flex flex-col">
 
         <div className="h-18 flex items-center gap-3 px-5 border-b border-brand-800/50">
-          <div className="w-9 h-9 rounded-xl bg-brand-500 text-white flex items-center justify-center font-semibold">
+          <div className="w-9 h-9 rounded-xl bg-brand-500 text-white flex items-center justify-center font-semibold shrink-0">
             <HeartPulse className="w-5 h-5 text-white" />
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="font-bold text-xl tracking-tight text-white block leading-tight">
               CareCircle
             </span>
-            <span className="block text-xs font-semibold text-brand-300 mt-0.5">
-              {isDoctor ? 'For doctors' : 'Family health'}
+            <span className="block text-sm text-brand-200 mt-0.5 leading-snug line-clamp-2" title={family?.familyName || undefined}>
+              {isDoctor ? 'For doctors' : family?.familyName || 'Family health'}
             </span>
           </div>
         </div>
@@ -224,9 +226,9 @@ export default function Sidebar({ open = false, onClose }) {
           </div>
 
           <button
-            onClick={() => {
+            onClick={async () => {
               if (user) {
-                if (window.confirm('Do you want to log out of CareCircle?')) {
+                if (await dialog.confirm({ title: 'Sign out of CareCircle?', confirmLabel: 'Sign out' })) {
                   logout();
                   navigate('/login');
                 }

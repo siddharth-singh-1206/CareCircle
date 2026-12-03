@@ -19,6 +19,7 @@ import MemberHealthModal from '../components/MemberHealthModal';
 import { getAgeYears, getInitials } from './FamilyMembers';
 import { localDate } from './Medications';
 import SeverityLabel from '../components/SeverityLabel';
+import Skeleton from '../components/Skeleton';
 
 const LOW_STOCK = 5;
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
@@ -248,7 +249,7 @@ export default function Dashboard() {
           </div>
           {doseError && <p className="text-sm text-rose-700 font-semibold">{doseError}</p>}
           {loading ? (
-            <p className="text-sm text-slate-500">Loading…</p>
+            <Skeleton rows={4} />
           ) : schedule.length === 0 ? (
             <p className="text-sm text-slate-500">
               No doses scheduled for today.{' '}
@@ -456,7 +457,10 @@ export default function Dashboard() {
         </div>
         {recentNotes.length === 0 ? (
           <p className="text-sm text-slate-500">
-            No notes yet. When you share a record and the doctor writes back, it shows up here.
+            No notes yet. When you share a record and the doctor writes back, it shows up here.{' '}
+            <Link to="/doctor-sharing" className="font-semibold text-brand-700 hover:underline">
+              Share a record
+            </Link>
           </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

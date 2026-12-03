@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { CATEGORY_LABELS } from './DoctorSharing';
+import Skeleton from '../components/Skeleton';
 
 const fmtDateTime = (d) =>
   d ? new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
@@ -160,11 +161,20 @@ export default function DoctorDashboard() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading…</p>
+        <Skeleton rows={3} />
       ) : visible.length === 0 ? (
-        <div className="bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border border-line">
-          <Stethoscope className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-          {tab === 'pending' ? 'No new requests.' : tab === 'active' ? 'No active patients.' : 'Nothing declined.'}
+        <div className="bg-white rounded-2xl p-8 text-center border border-line space-y-1">
+          <Stethoscope className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+          <p className="text-base font-semibold text-slate-900">
+            {tab === 'pending' ? 'No new requests' : tab === 'active' ? 'No active patients' : 'Nothing declined'}
+          </p>
+          <p className="text-sm text-slate-600 max-w-md mx-auto">
+            {tab === 'pending'
+              ? 'When a family shares a record with you, it appears here for you to accept or decline.'
+              : tab === 'active'
+              ? 'Records you accept stay here until the family stops sharing or the access expires.'
+              : 'Requests you decline are kept here with the reason you gave.'}
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
