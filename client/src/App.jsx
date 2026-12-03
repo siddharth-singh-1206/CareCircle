@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import Sidebar from './components/Sidebar';
 import TopNavbar from './components/TopNavbar';
 import Dashboard from './pages/Dashboard';
 import FamilyMembers from './pages/FamilyMembers';
@@ -43,21 +42,18 @@ const HomeDispatcher = () => {
 
 // App shell: sidebar (a drawer below lg) + top bar + page content.
 const Layout = ({ children }) => {
-  const [navOpen, setNavOpen] = useState(false);
   const { user } = useAuth();
   const hasBottomNav = user && user.role !== 'doctor';
   return (
-    <div className="min-h-screen bg-canvas flex flex-row text-slate-800">
-      <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
-
-      <div className={`flex-1 flex flex-col min-w-0 ${hasBottomNav ? 'pb-16 lg:pb-0' : ''}`}>
-        <TopNavbar onMenu={() => setNavOpen(true)} />
-        <main className="flex-1 overflow-y-auto">{children}</main>
-        <footer className="border-t border-slate-200/80 py-3.5 px-8 text-center sm:text-left text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2 bg-white">
-          <span className="font-semibold text-brand-900">CareCircle • Family Health Management Platform</span>
+    <div className={`min-h-screen bg-canvas flex flex-col text-slate-800 ${hasBottomNav ? 'pb-16 lg:pb-0' : ''}`}>
+      <TopNavbar />
+      <main className="flex-1">{children}</main>
+      <footer className="border-t border-line py-4 px-6 text-xs text-slate-500 print:hidden">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1">
+          <span>CareCircle • Family health, in one place</span>
           <span>GLA University Mathura (2026-27)</span>
-        </footer>
-      </div>
+        </div>
+      </footer>
       <BottomNav />
     </div>
   );

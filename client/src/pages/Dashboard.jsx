@@ -198,7 +198,7 @@ export default function Dashboard() {
 
   if (!loading && !hasMembers) {
     return (
-      <div className="p-6 sm:p-8 max-w-3xl mx-auto">
+      <div className="px-4 sm:px-6 py-6 sm:py-8 max-w-3xl mx-auto">
         {checklist || (
           <div className="bg-white rounded-2xl p-8 text-center space-y-4 border border-line">
             <Users className="w-10 h-10 text-brand-600 mx-auto" />
@@ -223,7 +223,7 @@ export default function Dashboard() {
   const allDone = schedule.length > 0 && pending.length === 0;
 
   return (
-    <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
+    <div className="px-4 sm:px-6 py-6 sm:py-8 max-w-7xl mx-auto space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-base text-slate-600">

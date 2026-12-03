@@ -119,7 +119,7 @@ export default function DoctorDashboard() {
   };
 
   return (
-    <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
+    <div className="px-4 sm:px-6 py-6 sm:py-8 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="flex items-center gap-4">
           <span className="w-12 h-12 rounded-full bg-brand-700 text-white flex items-center justify-center text-base font-bold shrink-0" aria-hidden="true">

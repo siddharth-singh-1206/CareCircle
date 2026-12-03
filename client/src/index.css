@@ -109,3 +109,9 @@
 /* Rows that scroll sideways on phones, without a scrollbar over the chips. */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Cards: white panels with a hairline border get a soft lift, so they sit
+   above the page instead of being drawn on it. One rule keeps every page in step. */
+.bg-white.rounded-2xl.border-line:not(.shadow-pop) {
+  box-shadow: 0 1px 2px rgba(13, 58, 63, 0.04), 0 4px 12px -6px rgba(13, 58, 63, 0.08);
+}

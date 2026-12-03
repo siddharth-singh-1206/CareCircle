@@ -218,10 +218,10 @@ export default function Documents() {
   const hasMembers = members && members.length > 0;
 
   return (
-    <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
+    <div className="px-4 sm:px-6 py-6 sm:py-8 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Documents</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Documents</h1>
           <p className="text-base text-slate-600 mt-1">Prescriptions, lab reports and scans for each family member. Only your family can open them.</p>
         </div>
         <button

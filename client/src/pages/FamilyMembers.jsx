@@ -246,9 +246,9 @@ export default function FamilyMembers() {
     setFormData({ ...formData, [field]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
 
   return (
-    <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
+    <div className="px-4 sm:px-6 py-6 sm:py-8 max-w-7xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Family members</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Family members</h1>
         <p className="text-base text-slate-600 mt-1">Everyone you care for, with their allergies, medicines and latest readings.</p>
       </div>
 

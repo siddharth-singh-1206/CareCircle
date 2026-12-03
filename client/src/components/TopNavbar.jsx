@@ -1,11 +1,30 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Search, Bell, Upload, LogOut, Pill, FileText, Users, MessageSquare, PackageOpen, XCircle, Clock } from 'lucide-react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Search,
+  Bell,
+  LogOut,
+  Pill,
+  FileText,
+  Users,
+  MessageSquare,
+  PackageOpen,
+  XCircle,
+  Clock,
+  Siren,
+  Share2,
+  Stethoscope,
+  CornerDownLeft,
+} from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { localDate } from '../pages/Medications';
 import { fmtDateTime as fmtWhen, labelOf } from '../utils/format';
 import { initialsOf } from './MemberAvatar';
+import Logo from './Logo';
+import { useDialog } from './Dialog';
+import useDueDoses from '../hooks/useDueDoses';
+import useShareCount from '../hooks/useShareCount';
 
 const LOW_STOCK = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -85,11 +104,14 @@ const buildDoctorNotifications = ({ requests }) =>
     }))
     .sort((a, b) => b.at - a.at);
 
-export default function TopNavbar({ onMenu }) {
+export default function TopNavbar() {
   const { user, family, members, logout } = useAuth();
   const isDoctor = user?.role === 'doctor';
   const navigate = useNavigate();
   const location = useLocation();
+  const dialog = useDialog();
+  const dueDoses = useDueDoses(Boolean(user) && !isDoctor);
+  const shareCount = useShareCount(user);
 
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -100,10 +122,11 @@ export default function TopNavbar({ onMenu }) {
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchData, setSearchData] = useState(null); // { medications, documents }
+  const [activeResult, setActiveResult] = useState(0);
 
   const notifRef = useRef(null);
   const profileRef = useRef(null);
-  const searchRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   const loadNotifications = useCallback(async () => {
     if (!user) return;
@@ -153,7 +176,6 @@ export default function TopNavbar({ onMenu }) {
     const onDown = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) setShowNotifications(false);
       if (profileRef.current && !profileRef.current.contains(e.target)) setShowProfileMenu(false);
-      if (searchRef.current && !searchRef.current.contains(e.target)) setSearchOpen(false);
     };
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
@@ -164,6 +186,7 @@ export default function TopNavbar({ onMenu }) {
     setShowProfileMenu(false);
     setSearchOpen(false);
     setQuery('');
+    setSearchData(null); // data may have changed on another page
   }, [location.pathname]);
 
   const unreadCount = notifications.filter((n) => n.at.getTime() > seenAt).length;
@@ -180,9 +203,12 @@ export default function TopNavbar({ onMenu }) {
     }
   };
 
-  // Search: members, medicines and documents of this family.
-  const openSearch = async () => {
+  // Search: members, medicines and documents of this family, in a window
+  // opened from the bar or with Ctrl+K / Cmd+K.
+  const openSearch = useCallback(async () => {
     setSearchOpen(true);
+    setShowNotifications(false);
+    setShowProfileMenu(false);
     if (searchData) return;
     try {
       const [med, docs] = await Promise.all([api.get('/medications'), api.get('/documents')]);
@@ -190,10 +216,34 @@ export default function TopNavbar({ onMenu }) {
     } catch (e) {
       setSearchData({ medications: [], documents: [] });
     }
-  };
+  }, [searchData]);
+
   useEffect(() => {
-    setSearchData(null); // data may have changed on another page
-  }, [location.pathname]);
+    if (isDoctor) return undefined;
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openSearch();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isDoctor, openSearch]);
+
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+    searchInputRef.current?.focus();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [searchOpen]);
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQuery('');
+  };
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -202,179 +252,288 @@ export default function TopNavbar({ onMenu }) {
     const out = [];
     (members || [])
       .filter((m) => m.fullName.toLowerCase().includes(q) || (m.relation || '').toLowerCase().includes(q))
-      .forEach((m) => out.push({ key: `m-${m._id}`, icon: Users, label: m.fullName, sub: m.relation, to: '/members' }));
+      .forEach((m) => out.push({ key: `m-${m._id}`, icon: Users, label: m.fullName, sub: m.relation, to: '/members', group: 'Family members' }));
     (searchData?.medications || [])
       .filter((m) => m.medicineName.toLowerCase().includes(q) || (m.purpose || '').toLowerCase().includes(q))
       .forEach((m) =>
-        out.push({ key: `med-${m._id}`, icon: Pill, label: m.medicineName, sub: `${nameOf(m.memberId)} • ${m.dosage}`, to: '/medications' })
+        out.push({ key: `med-${m._id}`, icon: Pill, label: m.medicineName, sub: `${nameOf(m.memberId)} • ${m.dosage}`, to: '/medications', group: 'Medicines' })
       );
     (searchData?.documents || [])
       .filter((d) => d.title.toLowerCase().includes(q) || (d.doctorOrLab || '').toLowerCase().includes(q))
       .forEach((d) =>
-        out.push({ key: `doc-${d._id}`, icon: FileText, label: d.title, sub: `${nameOf(d.memberId)} • ${labelOf(d.category)}`, to: '/documents' })
+        out.push({ key: `doc-${d._id}`, icon: FileText, label: d.title, sub: `${nameOf(d.memberId)} • ${labelOf(d.category)}`, to: '/documents', group: 'Documents' })
       );
     return out.slice(0, 12);
   }, [query, members, searchData]);
 
-  const initial = initialsOf(user?.name || '');
+  useEffect(() => setActiveResult(0), [query]);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  const navItems = isDoctor
+    ? [{ name: 'Patient requests', to: '/doctor', count: shareCount }]
+    : [
+        { name: 'Today', to: '/', end: true },
+        { name: 'Members', to: '/members' },
+        { name: 'Medicines', to: '/medications', count: dueDoses },
+        { name: 'Documents', to: '/documents' },
+        { name: 'Sharing', to: '/doctor-sharing', count: shareCount },
+        { name: 'Doctors', to: '/doctors' },
+      ];
+
+  const signOut = async () => {
+    setShowProfileMenu(false);
+    if (await dialog.confirm({ title: 'Sign out of CareCircle?', confirmLabel: 'Sign out' })) {
+      logout();
+      navigate('/login');
+    }
   };
 
+  const iconBtn = 'relative w-10 h-10 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer';
+
   return (
-    <header className="h-16 bg-white border-b border-line px-4 sm:px-6 flex items-center justify-between gap-3 sm:gap-4 sticky top-0 z-30">
-      <button
-        type="button"
-        onClick={onMenu}
-        aria-label="Open menu"
-        className="lg:hidden -ml-1 p-2 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0"
-      >
-        <Menu className="w-5 h-5" />
-      </button>
-      {!isDoctor ? (
-        <div className="relative flex-1 max-w-xs sm:max-w-sm" ref={searchRef}>
-          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Search members, medicines, documents…"
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-canvas border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white transition-all"
-            value={query}
-            onFocus={openSearch}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              if (!searchOpen) openSearch();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setSearchOpen(false);
-              if (e.key === 'Enter' && results[0]) navigate(results[0].to);
-            }}
-          />
-          {searchOpen && query.trim() && (
-            <div className="absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-pop border border-slate-100 py-2 z-50 max-h-80 overflow-y-auto">
-              {!searchData ? (
-                <p className="px-4 py-2 text-sm text-slate-500">Searching…</p>
+    <>
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-line print:hidden">
+        <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 flex items-center gap-3">
+          <Link to={isDoctor ? '/doctor' : '/'} className="shrink-0 rounded-xl" aria-label="CareCircle home">
+            <Logo />
+          </Link>
+
+          <nav aria-label="Main" className="hidden lg:flex items-center gap-1 ml-6">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-sm font-semibold transition-colors ${
+                    isActive ? 'bg-brand-900 text-white' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {item.name}
+                    {item.count > 0 && (
+                      <span
+                        className={`min-w-5 h-5 px-1.5 rounded-full text-xs font-bold flex items-center justify-center tabular-nums ${
+                          isActive ? 'bg-white/20 text-white' : 'bg-brand-50 text-brand-800'
+                        }`}
+                      >
+                        {item.count}
+                      </span>
+                    )}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="flex-1" />
+
+          {!isDoctor && (
+            <>
+              <button
+                type="button"
+                onClick={openSearch}
+                className="hidden xl:inline-flex items-center gap-2 h-10 pl-3 pr-2 w-56 rounded-full bg-canvas border border-line text-sm text-slate-500 hover:border-brand-300 cursor-pointer"
+              >
+                <Search className="w-4 h-4" />
+                <span className="flex-1 text-left">Search</span>
+                <kbd className="px-1.5 py-0.5 rounded-md bg-white border border-line text-xs font-semibold text-slate-500">Ctrl K</kbd>
+              </button>
+              <button type="button" onClick={openSearch} className={`${iconBtn} xl:hidden`} aria-label="Search">
+                <Search className="w-5 h-5" />
+              </button>
+            </>
+          )}
+
+          <div className="relative" ref={notifRef}>
+            <button
+              onClick={toggleNotifications}
+              className={`${iconBtn} ${showNotifications ? 'bg-slate-100' : ''}`}
+              title="Notifications"
+              aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} new` : 'Notifications'}
+              aria-expanded={showNotifications}
+            >
+              <Bell className="w-5 h-5" />
+              {unreadCount > 0 && (
+                <span className="min-w-5 h-5 px-1 rounded-full bg-brand-700 text-white text-xs font-bold absolute top-0 right-0 ring-2 ring-white flex items-center justify-center tabular-nums" aria-hidden="true">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+
+            {showNotifications && (
+              <div className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-2rem))] bg-white rounded-2xl shadow-pop border border-line overflow-hidden z-50 animate-settle origin-top-right">
+                <div className="px-5 py-3.5 border-b border-line">
+                  <h3 className="font-semibold text-base text-slate-900">Notifications</h3>
+                </div>
+                <div className="max-h-96 overflow-y-auto p-1.5">
+                  {notifications.length === 0 ? (
+                    <p className="px-4 py-6 text-sm text-slate-500 text-center">You're all caught up.</p>
+                  ) : (
+                    notifications.map((n) => {
+                      const Icon = ICONS[n.type] || Bell;
+                      const unread = n.at.getTime() > seenAt;
+                      return (
+                        <button
+                          key={n.id}
+                          onClick={() => {
+                            toggleNotifications();
+                            navigate(n.to);
+                          }}
+                          className={`w-full text-left px-3.5 py-3 rounded-xl flex gap-3 hover:bg-slate-50 cursor-pointer ${unread ? 'bg-brand-50/70' : ''}`}
+                        >
+                          <span className="w-8 h-8 rounded-full bg-canvas flex items-center justify-center shrink-0">
+                            <Icon className="w-4 h-4 text-brand-700" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-slate-900">{n.title}</div>
+                            {n.body && <div className="text-xs text-slate-600 line-clamp-2">{n.body}</div>}
+                            {(n.type === 'note' || n.type === 'declined' || n.type === 'request') && (
+                              <div className="text-xs text-slate-500 mt-0.5">{fmtWhen(n.at)}</div>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {!isDoctor && (
+            <Link
+              to="/emergency"
+              className="hidden sm:inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-red-600 hover:bg-red-700 text-white text-sm font-semibold"
+            >
+              <Siren className="w-4 h-4" /> Emergency
+            </Link>
+          )}
+
+          <div className="relative" ref={profileRef}>
+            <button
+              onClick={() => {
+                setShowProfileMenu((p) => !p);
+                setShowNotifications(false);
+              }}
+              className="w-10 h-10 rounded-full bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold flex items-center justify-center cursor-pointer"
+              aria-label="Account menu"
+              aria-expanded={showProfileMenu}
+              title={user?.name || ''}
+            >
+              {initialsOf(user?.name || '')}
+            </button>
+            {showProfileMenu && (
+              <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-pop border border-line overflow-hidden z-50 animate-settle origin-top-right">
+                <div className="px-5 py-4 border-b border-line">
+                  <div className="font-semibold text-base text-slate-900 truncate">{user?.name}</div>
+                  <div className="text-sm text-slate-500 truncate">{user?.email}</div>
+                  <div className="text-sm text-slate-600 mt-1 truncate">
+                    {isDoctor ? 'Doctor account' : family?.familyName || 'Family account'}
+                  </div>
+                </div>
+                <div className="p-1.5">
+                  {!isDoctor && (
+                    <div className="lg:hidden">
+                      <Link to="/doctor-sharing" className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-50">
+                        <Share2 className="w-4 h-4 text-slate-500" /> Doctor sharing
+                        {shareCount > 0 && <span className="ml-auto text-xs font-bold text-brand-800 bg-brand-50 rounded-full px-2 py-0.5">{shareCount}</span>}
+                      </Link>
+                      <Link to="/doctors" className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-50">
+                        <Stethoscope className="w-4 h-4 text-slate-500" /> Find doctors
+                      </Link>
+                      <div className="my-1.5 border-t border-line" />
+                    </div>
+                  )}
+                  <button
+                    onClick={signOut}
+                    className="w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4 text-slate-500" /> Sign out
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-[60] bg-slate-900/40 backdrop-blur-sm flex items-start justify-center px-4 pt-[10vh]"
+          onMouseDown={closeSearch}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search"
+            className="w-full max-w-xl bg-white rounded-2xl shadow-pop border border-line overflow-hidden animate-settle"
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 px-4 border-b border-line">
+              <Search className="w-5 h-5 text-slate-500 shrink-0" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                placeholder="Search members, medicines, documents"
+                aria-label="Search members, medicines, documents"
+                className="flex-1 h-14 bg-transparent text-base text-slate-900 placeholder-slate-500 focus:outline-none"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') closeSearch();
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setActiveResult((i) => Math.min(i + 1, results.length - 1));
+                  }
+                  if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setActiveResult((i) => Math.max(i - 1, 0));
+                  }
+                  if (e.key === 'Enter' && results[activeResult]) navigate(results[activeResult].to);
+                }}
+              />
+              <button type="button" onClick={closeSearch} className="text-sm font-semibold text-slate-500 hover:text-slate-900 cursor-pointer">
+                Close
+              </button>
+            </div>
+            <div className="max-h-[60vh] overflow-y-auto p-2">
+              {!query.trim() ? (
+                <p className="px-3 py-6 text-sm text-slate-500 text-center">Type a name, a medicine or a report.</p>
+              ) : !searchData ? (
+                <p className="px-3 py-6 text-sm text-slate-500 text-center">Searching…</p>
               ) : results.length === 0 ? (
-                <p className="px-4 py-2 text-sm text-slate-500">No matches.</p>
+                <p className="px-3 py-6 text-sm text-slate-500 text-center">Nothing matches “{query.trim()}”.</p>
               ) : (
-                results.map((r) => {
+                results.map((r, i) => {
                   const Icon = r.icon;
+                  const showGroup = i === 0 || results[i - 1].group !== r.group;
                   return (
-                    <Link key={r.key} to={r.to} className="flex items-center gap-3 px-4 py-2 hover:bg-slate-50">
-                      <Icon className="w-4 h-4 text-brand-600 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-slate-900 truncate">{r.label}</div>
-                        {r.sub && <div className="text-xs text-slate-500 truncate">{r.sub}</div>}
-                      </div>
-                    </Link>
+                    <React.Fragment key={r.key}>
+                      {showGroup && <div className="px-3 pt-3 pb-1 text-xs font-semibold text-slate-500">{r.group}</div>}
+                      <Link
+                        to={r.to}
+                        onMouseEnter={() => setActiveResult(i)}
+                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl ${i === activeResult ? 'bg-brand-50' : ''}`}
+                      >
+                        <span className="w-8 h-8 rounded-lg bg-canvas flex items-center justify-center shrink-0">
+                          <Icon className="w-4 h-4 text-brand-700" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold text-slate-900 truncate">{r.label}</div>
+                          {r.sub && <div className="text-xs text-slate-500 truncate">{r.sub}</div>}
+                        </div>
+                        {i === activeResult && <CornerDownLeft className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />}
+                      </Link>
+                    </React.Fragment>
                   );
                 })
               )}
             </div>
-          )}
+          </div>
         </div>
-      ) : (
-        <div className="flex-1" />
       )}
-
-      <div className="flex items-center gap-3 shrink-0">
-        <div className="relative" ref={notifRef}>
-          <button
-            onClick={toggleNotifications}
-            className={`relative p-2 rounded-xl border transition-all cursor-pointer ${
-              showNotifications ? 'bg-brand-50 border-brand-600 text-brand-600' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-            }`}
-            title="Notifications"
-            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} new` : 'Notifications'}
-            aria-expanded={showNotifications}
-          >
-            <Bell className="w-4 h-4" />
-            {unreadCount > 0 && (
-              <span className="min-w-5 h-5 px-1 rounded-full bg-brand-700 text-white text-xs font-bold absolute -top-1.5 -right-1.5 ring-2 ring-white flex items-center justify-center tabular-nums" aria-hidden="true">
-                {unreadCount}
-              </span>
-            )}
-          </button>
-
-          {showNotifications && (
-            <div className="absolute right-0 mt-2.5 w-80 bg-white rounded-2xl shadow-pop border border-slate-100 py-3 z-50">
-              <div className="px-5 pb-2 border-b border-slate-100">
-                <h3 className="font-semibold text-base text-slate-900">Notifications</h3>
-              </div>
-              <div className="max-h-96 overflow-y-auto">
-                {notifications.length === 0 ? (
-                  <p className="px-5 py-6 text-sm text-slate-500 text-center">You're all caught up.</p>
-                ) : (
-                  notifications.map((n) => {
-                    const Icon = ICONS[n.type] || Bell;
-                    const unread = n.at.getTime() > seenAt;
-                    return (
-                      <button
-                        key={n.id}
-                        onClick={() => {
-                          toggleNotifications();
-                          navigate(n.to);
-                        }}
-                        className={`w-full text-left px-5 py-3 flex gap-3 hover:bg-slate-50 cursor-pointer ${unread ? 'bg-brand-50' : ''}`}
-                      >
-                        <Icon className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold text-slate-900">{n.title}</div>
-                          {n.body && <div className="text-xs text-slate-600 line-clamp-2">{n.body}</div>}
-                          {(n.type === 'note' || n.type === 'declined' || n.type === 'request') && (
-                            <div className="text-xs text-slate-500 mt-0.5">{fmtWhen(n.at)}</div>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {!isDoctor && (
-          <Link
-            to="/documents"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-900 hover:bg-brand-800 text-white rounded-xl text-sm font-semibold"
-          >
-            <Upload className="w-4 h-4" />
-            <span className="hidden sm:inline">Upload document</span>
-          </Link>
-        )}
-
-        <div className="relative" ref={profileRef}>
-          <button
-            onClick={() => {
-              setShowProfileMenu((p) => !p);
-              setShowNotifications(false);
-            }}
-            className="w-9 h-9 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold ring-2 ring-white hover:ring-brand-100 transition-shadow flex items-center justify-center cursor-pointer"
-            title={user?.name || ''}
-          >
-            {initial}
-          </button>
-          {showProfileMenu && (
-            <div className="absolute right-0 mt-2.5 w-72 bg-white rounded-2xl shadow-pop border border-slate-100 py-3 z-50">
-              <div className="px-5 pb-3 border-b border-slate-100">
-                <h3 className="font-semibold text-base text-slate-900 truncate">{user?.name}</h3>
-                <p className="text-xs text-slate-500 truncate">{user?.email}</p>
-                <span className="inline-block px-2 py-0.5 rounded-full bg-brand-50 text-brand-600 text-xs font-semibold mt-1">
-                  {isDoctor ? 'Doctor' : 'Family account'}
-                </span>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="w-full text-left px-5 py-2.5 mt-1 text-sm font-semibold text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" /> Sign out
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </header>
+    </>
   );
 }
