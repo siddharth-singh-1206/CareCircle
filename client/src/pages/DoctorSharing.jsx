@@ -52,8 +52,8 @@ const fmtDateTime = (d) =>
   d ? new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all';
-const labelCls = 'block text-[11px] font-bold text-slate-700 uppercase mb-1';
+  'w-full px-3.5 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all';
+const labelCls = 'block text-sm font-semibold text-slate-700 mb-1.5';
 
 const shareLink = (token) => `${window.location.origin}/doctor-access/${token}`;
 
@@ -238,28 +238,28 @@ export default function DoctorSharing() {
       .map((id) => docs.find((d) => d._id === String(id?._id || id))?.title)
       .filter(Boolean);
     return (
-      <div className="bg-white rounded-3xl p-5 shadow-sm space-y-3">
+      <div className="bg-white rounded-2xl p-5 space-y-3 border border-line">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <Stethoscope className="w-4 h-4 text-[#008985]" />
-              <h3 className="text-sm font-bold text-slate-900">{g.doctorName}</h3>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${STATUS_STYLE[g.status]}`}>{STATUS_LABEL[g.status]}</span>
-              {g.urgency === 'urgent' && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Urgent</span>}
+              <Stethoscope className="w-4 h-4 text-brand-600" />
+              <h3 className="text-base font-semibold text-slate-900">{g.doctorName}</h3>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_STYLE[g.status]}`}>{STATUS_LABEL[g.status]}</span>
+              {g.urgency === 'urgent' && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Urgent</span>}
             </div>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Patient: <strong className="text-slate-700">{g.memberId?.fullName || '—'}</strong>
               {g.doctorEmail ? ` • ${g.doctorEmail}` : ''}
             </p>
           </div>
-          <div className="text-[11px] text-slate-500 flex items-center gap-1 shrink-0">
+          <div className="text-xs text-slate-500 flex items-center gap-1 shrink-0">
             <Clock className="w-3.5 h-3.5" />
             {g.status === 'active' || g.status === 'pending' ? `Expires ${fmtDateTime(g.expiresAt)}` : `Created ${fmtDateTime(g.createdAt)}`}
           </div>
         </div>
 
         {g.chiefComplaint && (
-          <p className="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl">
+          <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-xl">
             <strong>Reason: </strong>
             {g.chiefComplaint}
           </p>
@@ -269,15 +269,15 @@ export default function DoctorSharing() {
           {(g.permittedCategories || [])
             .filter((c) => c !== 'overview')
             .map((c) => (
-              <span key={c} className="px-2 py-0.5 rounded-md bg-[#E6F7F3] text-[#008985] text-[10px] font-bold">
+              <span key={c} className="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-600 text-xs font-semibold">
                 {CATEGORY_LABELS[c] || c}
               </span>
             ))}
         </div>
-        {docTitles.length > 0 && <p className="text-[11px] text-slate-500">Only these documents: {docTitles.join(', ')}</p>}
+        {docTitles.length > 0 && <p className="text-xs text-slate-500">Only these documents: {docTitles.join(', ')}</p>}
 
         {g.status === 'rejected' && (
-          <p className="text-xs text-rose-800 bg-rose-50 p-3 rounded-xl">
+          <p className="text-sm text-rose-800 bg-rose-50 p-3 rounded-xl">
             <strong>Declined:</strong> {g.rejectionReason || 'No reason given.'}
             {g.referralDoctor && (
               <>
@@ -290,15 +290,15 @@ export default function DoctorSharing() {
 
         {g.doctorNotes?.length > 0 && (
           <div className="space-y-2">
-            <span className="text-[11px] font-bold uppercase text-slate-500 flex items-center gap-1">
+            <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
               <MessageSquare className="w-3.5 h-3.5" /> Doctor's notes
             </span>
             {g.doctorNotes
               .slice()
               .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
               .map((n) => (
-                <div key={n._id} className="p-3 rounded-xl border border-[#D5EFEA] bg-[#F0FAF9] text-xs">
-                  <div className="flex justify-between text-[10px] text-slate-500 mb-1">
+                <div key={n._id} className="p-3 rounded-xl border border-brand-100 bg-brand-50 text-sm">
+                  <div className="flex justify-between text-xs text-slate-500 mb-1">
                     <strong className="text-slate-800">{n.doctorName}</strong>
                     <span>{fmtDateTime(n.createdAt)}</span>
                   </div>
@@ -312,7 +312,7 @@ export default function DoctorSharing() {
           {g.status === 'active' && (
             <button
               onClick={() => copy(g)}
-              className="px-3 py-1.5 rounded-lg bg-[#013A40] hover:bg-[#024D55] text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
             >
               {copied === g._id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               {copied === g._id ? 'Link copied' : 'Copy access link'}
@@ -321,12 +321,12 @@ export default function DoctorSharing() {
           {(g.status === 'active' || g.status === 'pending') && (
             <button
               onClick={() => revoke(g)}
-              className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-semibold flex items-center gap-1 cursor-pointer"
             >
               <Ban className="w-3.5 h-3.5" /> {g.status === 'pending' ? 'Cancel request' : 'Revoke access'}
             </button>
           )}
-          <span className="ml-auto text-[11px] text-slate-500 flex items-center gap-1">
+          <span className="ml-auto text-xs text-slate-500 flex items-center gap-1">
             <Eye className="w-3.5 h-3.5" />
             {lastOpen ? `Opened ${g.accessLog.length}× • last ${fmtDateTime(lastOpen)}` : 'Not opened yet'}
           </span>
@@ -336,28 +336,27 @@ export default function DoctorSharing() {
   };
 
   return (
-    <div className="p-6 sm:p-8 max-w-5xl mx-auto space-y-6 bg-[#EDF5F4] min-h-screen">
+    <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#008985]">Doctor sharing</span>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900">Consultations & Access</h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Doctor sharing</h1>
+          <p className="text-base text-slate-600 mt-1">
             Share only what a doctor needs, for a limited time. You can revoke access at any moment.
           </p>
         </div>
         <button
           onClick={() => openForm()}
           disabled={!hasMembers}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#013A40] hover:bg-[#024D55] disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-900 hover:bg-brand-800 disabled:opacity-50 text-white rounded-xl text-sm font-semibold cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Share with a Doctor</span>
+          <span>Share with a doctor</span>
         </button>
       </div>
 
       {notice && (
         <div
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm ${
+          className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 ${
             notice.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'
           }`}
         >
@@ -365,46 +364,46 @@ export default function DoctorSharing() {
           <span>{notice.text}</span>
         </div>
       )}
-      {loadError && <div className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
+      {loadError && <div className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
 
       {created && (
-        <div className="bg-white rounded-3xl p-5 shadow-sm border-2 border-[#00A896] space-y-3">
-          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <div className="bg-white rounded-2xl p-5 border-2 border-brand-500 space-y-3">
+          <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Access link for {created.doctorName}
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="text-sm text-slate-600">
             Send this private link to the doctor (WhatsApp, SMS or email). Anyone with the link can view the shared information
             until {fmtDateTime(created.expiresAt)}, so send it only to the doctor.
           </p>
           <div className="flex gap-2">
-            <input readOnly value={created.link} className={`${inputCls} font-mono`} onFocus={(e) => e.target.select()} />
+            <input readOnly value={created.link} className={`${inputCls} tabular-nums`} onFocus={(e) => e.target.select()} />
             <button
               onClick={() => copy(created)}
-              className="px-3 rounded-xl bg-[#013A40] text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
+              className="px-3 rounded-xl bg-brand-900 text-white text-sm font-semibold flex items-center gap-1 cursor-pointer shrink-0"
             >
               {copied === created._id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               {copied === created._id ? 'Copied' : 'Copy'}
             </button>
           </div>
-          <button onClick={() => setCreated(null)} className="text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
+          <button onClick={() => setCreated(null)} className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">
             Done
           </button>
         </div>
       )}
 
       {!hasMembers && !loading && (
-        <div className="bg-white rounded-3xl p-8 text-center text-sm text-slate-500 shadow-sm">Add a family member first.</div>
+        <div className="bg-white rounded-2xl p-8 text-center text-base text-slate-500 border border-line">Add a family member first.</div>
       )}
 
       {loading ? (
-        <p className="text-xs text-slate-400">Loading…</p>
+        <p className="text-sm text-slate-500">Loading…</p>
       ) : (
         hasMembers && (
           <>
             <section className="space-y-3">
-              <h2 className="text-xs font-bold uppercase text-slate-500">Current ({groups.current.length})</h2>
+              <h2 className="text-sm font-semibold text-slate-500">Current ({groups.current.length})</h2>
               {groups.current.length === 0 ? (
-                <div className="bg-white rounded-3xl p-6 text-center text-xs text-slate-500 shadow-sm">
+                <div className="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-line">
                   <Share2 className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                   Nothing shared right now.
                 </div>
@@ -414,7 +413,7 @@ export default function DoctorSharing() {
             </section>
             {groups.past.length > 0 && (
               <section className="space-y-3">
-                <h2 className="text-xs font-bold uppercase text-slate-500">Past ({groups.past.length})</h2>
+                <h2 className="text-sm font-semibold text-slate-500">Past ({groups.past.length})</h2>
                 {groups.past.map((g) => (
                   <GrantCard key={g._id} g={g} />
                 ))}
@@ -427,8 +426,8 @@ export default function DoctorSharing() {
       {/* New share form */}
       {showForm && form && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
-            <h2 className="text-lg font-bold text-slate-900">Share with a Doctor</h2>
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 sm:p-7 shadow-pop max-h-[92vh] overflow-y-auto space-y-4">
+            <h2 className="text-xl font-semibold text-slate-900">Share with a doctor</h2>
             <form onSubmit={submit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -483,19 +482,19 @@ export default function DoctorSharing() {
                 </div>
               )}
               {form.doctorChoice && form.doctorChoice !== 'other' && (
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   This doctor uses CareCircle. They will get the request in their dashboard and can accept or decline it.
                 </p>
               )}
               {form.doctorChoice === 'other' && (
-                <p className="text-[11px] text-slate-500">You will get a private link to send to this doctor. It works right away.</p>
+                <p className="text-xs text-slate-500">You will get a private link to send to this doctor. It works right away.</p>
               )}
 
               <div>
                 <label className={labelCls}>What to share</label>
                 <div className="grid grid-cols-2 gap-1.5">
                   {SHAREABLE.map((c) => (
-                    <label key={c} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                    <label key={c} className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={form.categories.includes(c)}
@@ -505,7 +504,7 @@ export default function DoctorSharing() {
                     </label>
                   ))}
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">Name, age, gender and blood group are always included.</p>
+                <p className="text-xs text-slate-500 mt-1">Name, age, gender and blood group are always included.</p>
               </div>
 
               {memberDocs.length > 0 && (
@@ -513,14 +512,14 @@ export default function DoctorSharing() {
                   <label className={labelCls}>Documents (leave all unticked to share every document in the chosen types)</label>
                   <div className="max-h-32 overflow-y-auto space-y-1 p-2 rounded-xl bg-slate-50">
                     {memberDocs.map((d) => (
-                      <label key={d._id} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                      <label key={d._id} className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={form.documentIds.includes(d._id)}
                           onChange={() => setForm({ ...form, documentIds: toggle(form.documentIds, d._id) })}
                         />
                         <span className="truncate">
-                          {d.title} <span className="text-slate-400">({d.category})</span>
+                          {d.title} <span className="text-slate-500">({d.category})</span>
                         </span>
                       </label>
                     ))}
@@ -565,23 +564,23 @@ export default function DoctorSharing() {
                 </div>
               </div>
               {form.urgency === 'urgent' && (
-                <p className="text-[11px] text-rose-700 font-semibold">For a medical emergency, call 112. Do not wait for a reply here.</p>
+                <p className="text-xs text-rose-700 font-semibold">For a medical emergency, call 112. Do not wait for a reply here.</p>
               )}
 
-              {formError && <div className="px-3 py-2 rounded-xl bg-rose-50 text-rose-800 text-xs font-semibold">{formError}</div>}
+              {formError && <div className="px-3 py-2 rounded-xl bg-rose-50 text-rose-800 text-sm font-semibold">{formError}</div>}
 
               <div className="flex justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800 rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 text-xs font-bold bg-[#013A40] hover:bg-[#024D55] disabled:opacity-60 text-white rounded-xl shadow-sm cursor-pointer"
+                  className="px-5 py-2.5 text-sm font-semibold bg-brand-900 hover:bg-brand-800 disabled:opacity-60 text-white rounded-xl cursor-pointer"
                 >
                   {saving ? 'Sharing…' : 'Share'}
                 </button>

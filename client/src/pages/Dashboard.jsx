@@ -35,19 +35,19 @@ const greeting = () => {
 
 const Stat = ({ icon: Icon, label, value, hint, to, tone = 'teal' }) => {
   const tones = {
-    teal: 'bg-[#E6F7F3] text-[#008985]',
+    teal: 'bg-brand-50 text-brand-600',
     amber: 'bg-amber-50 text-amber-700',
     rose: 'bg-rose-50 text-rose-700',
   };
   return (
-    <Link to={to} className="bg-white rounded-3xl p-5 shadow-sm hover:shadow-md transition-shadow flex items-start gap-3">
+    <Link to={to} className="bg-white rounded-2xl p-5 hover:border-brand-300 transition-shadow flex items-start gap-3 border border-line">
       <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${tones[tone]}`}>
         <Icon className="w-5 h-5" />
       </div>
       <div className="min-w-0">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">{label}</span>
-        <div className="text-xl font-black text-slate-900 leading-tight">{value}</div>
-        {hint && <span className="text-[11px] text-slate-500">{hint}</span>}
+        <span className="text-xs font-semibold text-slate-500 block">{label}</span>
+        <div className="text-xl font-bold text-slate-900 leading-tight">{value}</div>
+        {hint && <span className="text-xs text-slate-500">{hint}</span>}
       </div>
     </Link>
   );
@@ -154,16 +154,16 @@ export default function Dashboard() {
   if (!loading && !hasMembers) {
     return (
       <div className="p-6 sm:p-8 max-w-3xl mx-auto">
-        <div className="bg-white rounded-3xl p-8 shadow-sm text-center space-y-4">
-          <Users className="w-10 h-10 text-[#008985] mx-auto" />
-          <h1 className="text-xl font-black text-slate-900">Welcome{firstName ? `, ${firstName}` : ''}</h1>
-          <p className="text-sm text-slate-600 max-w-md mx-auto">
+        <div className="bg-white rounded-2xl p-8 text-center space-y-4 border border-line">
+          <Users className="w-10 h-10 text-brand-600 mx-auto" />
+          <h1 className="text-xl font-bold text-slate-900">Welcome{firstName ? `, ${firstName}` : ''}</h1>
+          <p className="text-base text-slate-600 max-w-md mx-auto">
             Start by adding the people you care for. Then you can track their medicines, keep their reports in one place,
             share records with doctors and set up an emergency profile.
           </p>
           <Link
             to="/members"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#013A40] hover:bg-[#024D55] text-white rounded-xl text-xs font-bold"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-900 hover:bg-brand-800 text-white rounded-xl text-sm font-semibold"
           >
             <Plus className="w-4 h-4" /> Add a family member
           </Link>
@@ -175,16 +175,16 @@ export default function Dashboard() {
   return (
     <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
       <div>
-        <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#008985]">
+        <span className="text-base text-slate-600">
           {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
         </span>
-        <h1 className="text-2xl font-black tracking-tight text-slate-900">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           {greeting()}
           {firstName ? `, ${firstName}` : ''}
         </h1>
       </div>
 
-      {loadError && <div className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
+      {loadError && <div className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat
@@ -214,20 +214,20 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Today's doses */}
-        <section className="lg:col-span-2 bg-white rounded-3xl p-5 shadow-sm space-y-3">
+        <section className="lg:col-span-2 bg-white rounded-2xl p-5 space-y-3 border border-line">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Today's medicines</h2>
-            <Link to="/medications" className="text-[11px] font-bold text-[#008985] flex items-center gap-0.5">
+            <h2 className="text-base font-semibold text-slate-900">Today's medicines</h2>
+            <Link to="/medications" className="text-xs font-semibold text-brand-600 flex items-center gap-0.5">
               All medicines <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-          {doseError && <p className="text-xs text-rose-700 font-semibold">{doseError}</p>}
+          {doseError && <p className="text-sm text-rose-700 font-semibold">{doseError}</p>}
           {loading ? (
-            <p className="text-xs text-slate-400">Loading…</p>
+            <p className="text-sm text-slate-500">Loading…</p>
           ) : schedule.length === 0 ? (
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-500">
               No doses scheduled for today.{' '}
-              <Link to="/medications" className="font-bold text-[#008985]">
+              <Link to="/medications" className="font-semibold text-brand-600">
                 Add a medicine
               </Link>
             </p>
@@ -245,10 +245,10 @@ export default function Dashboard() {
                       <Circle className="w-5 h-5 text-slate-300 shrink-0" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold text-slate-900 truncate">
+                      <div className="text-sm font-semibold text-slate-900">
                         {d.medicineName} <span className="font-normal text-slate-500">{d.dosage}</span>
                       </div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         {memberName(d.member)} • {d.slot}
                         {d.time ? ` ${d.time}` : ''}
                         {d.foodRelation && d.foodRelation !== 'Anytime' ? ` • ${d.foodRelation}` : ''}
@@ -259,20 +259,20 @@ export default function Dashboard() {
                         <button
                           disabled={busyDose === key}
                           onClick={() => markDose(d, 'taken')}
-                          className="px-2.5 py-1 rounded-lg bg-[#013A40] hover:bg-[#024D55] disabled:opacity-60 text-white text-[11px] font-bold cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-brand-900 hover:bg-brand-800 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
                         >
                           Taken
                         </button>
                         <button
                           disabled={busyDose === key}
                           onClick={() => markDose(d, 'missed')}
-                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11px] font-bold cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold cursor-pointer"
                         >
                           Missed
                         </button>
                       </div>
                     ) : (
-                      <span className={`text-[11px] font-bold shrink-0 ${d.status === 'taken' ? 'text-emerald-700' : 'text-rose-600'}`}>
+                      <span className={`text-xs font-semibold shrink-0 ${d.status === 'taken' ? 'text-emerald-700' : 'text-rose-600'}`}>
                         {d.status === 'taken' ? 'Taken' : 'Missed'}
                       </span>
                     )}
@@ -284,35 +284,35 @@ export default function Dashboard() {
         </section>
 
         {/* Alerts */}
-        <section className="bg-white rounded-3xl p-5 shadow-sm space-y-3">
-          <h2 className="text-sm font-bold text-slate-900">Needs attention</h2>
+        <section className="bg-white rounded-2xl p-5 space-y-3 border border-line">
+          <h2 className="text-base font-semibold text-slate-900">Needs attention</h2>
           {criticalAllergies.length === 0 && lowStock.length === 0 && declined.length === 0 ? (
-            <p className="text-xs text-slate-500">Nothing right now.</p>
+            <p className="text-sm text-slate-500">Nothing right now.</p>
           ) : (
             <div className="space-y-2">
               {lowStock.map((m) => (
-                <Link key={m._id} to="/medications" className="block p-3 rounded-xl bg-amber-50 text-xs">
+                <Link key={m._id} to="/medications" className="block p-3 rounded-xl bg-amber-50 text-sm">
                   <strong className="text-amber-900">
                     {m.medicineName}: {m.stockLeft} left
                   </strong>
-                  <span className="block text-[11px] text-amber-800">{memberName(m.memberId)} • refill soon</span>
+                  <span className="block text-xs text-amber-800">{memberName(m.memberId)} • refill soon</span>
                 </Link>
               ))}
               {declined.map((g) => (
-                <Link key={g._id} to="/doctor-sharing" className="block p-3 rounded-xl bg-slate-50 text-xs">
+                <Link key={g._id} to="/doctor-sharing" className="block p-3 rounded-xl bg-slate-50 text-sm">
                   <strong className="text-slate-900">{g.doctorName} declined</strong>
-                  <span className="block text-[11px] text-slate-600">
+                  <span className="block text-xs text-slate-600">
                     {g.memberId?.fullName}: {g.rejectionReason}
                     {g.referralDoctor ? ` Suggested: ${g.referralDoctor}` : ''}
                   </span>
                 </Link>
               ))}
               {criticalAllergies.map((a) => (
-                <div key={a._id} className="p-3 rounded-xl bg-rose-50 text-xs">
+                <div key={a._id} className="p-3 rounded-xl bg-rose-50 text-sm">
                   <strong className="text-rose-900 flex items-center gap-1">
                     <AlertTriangle className="w-3.5 h-3.5" /> {a.title}
                   </strong>
-                  <span className="block text-[11px] text-rose-800">
+                  <span className="block text-xs text-rose-800">
                     {memberName(a.memberId)} • {a.severity} allergy
                   </span>
                 </div>
@@ -321,7 +321,7 @@ export default function Dashboard() {
           )}
           <Link
             to={members?.[0]?.emergencyCode ? `/emergency/${members[0].emergencyCode}` : '/members'}
-            className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-[#DE3B3B] hover:bg-[#C93030] text-white text-xs font-bold"
+            className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold"
           >
             <Siren className="w-4 h-4" /> Emergency profile
           </Link>
@@ -331,8 +331,8 @@ export default function Dashboard() {
       {/* Members */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">Family</h2>
-          <Link to="/members" className="text-[11px] font-bold text-[#008985] flex items-center gap-0.5">
+          <h2 className="text-base font-semibold text-slate-900">Family</h2>
+          <Link to="/members" className="text-xs font-semibold text-brand-600 flex items-center gap-0.5">
             Manage <ChevronRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -344,22 +344,22 @@ export default function Dashboard() {
               <button
                 key={m._id}
                 onClick={() => setOpenMember(m)}
-                className="bg-white rounded-3xl p-4 shadow-sm hover:shadow-md transition-shadow text-left space-y-3 cursor-pointer"
+                className="bg-white rounded-2xl p-4 hover:border-brand-300 transition-shadow text-left space-y-3 cursor-pointer border border-line"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#E6F7F3] text-[#008985] font-bold flex items-center justify-center text-xs shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-brand-50 text-brand-600 font-semibold flex items-center justify-center text-sm shrink-0">
                     {getInitials(m.fullName)}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-900 truncate">{m.fullName}</div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-sm font-semibold text-slate-900 truncate">{m.fullName}</div>
+                    <div className="text-xs text-slate-500">
                       {[m.relation, age !== null && age !== undefined ? `${age} yrs` : null, m.bloodGroup && m.bloodGroup !== 'Unknown' ? m.bloodGroup : null]
                         .filter(Boolean)
                         .join(' • ')}
                     </div>
                   </div>
                 </div>
-                <div className="text-[11px] text-slate-600 space-y-0.5">
+                <div className="text-xs text-slate-600 space-y-0.5">
                   <div>{s.total ? `Doses today: ${s.taken}/${s.total}` : 'No doses today'}</div>
                   <div>
                     {s.allergies} {s.allergies === 1 ? 'allergy' : 'allergies'} • {s.conditions}{' '}
@@ -368,7 +368,7 @@ export default function Dashboard() {
                 </div>
                 {s.total > 0 && (
                   <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full bg-[#00A896]" style={{ width: `${Math.round((s.taken / s.total) * 100)}%` }} />
+                    <div className="h-full bg-brand-500" style={{ width: `${Math.round((s.taken / s.total) * 100)}%` }} />
                   </div>
                 )}
               </button>
@@ -378,24 +378,24 @@ export default function Dashboard() {
       </section>
 
       {/* Doctor notes */}
-      <section className="bg-white rounded-3xl p-5 shadow-sm space-y-3">
+      <section className="bg-white rounded-2xl p-5 space-y-3 border border-line">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <MessageSquare className="w-4 h-4 text-[#008985]" /> Latest from doctors
+          <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+            <MessageSquare className="w-4 h-4 text-brand-600" /> Latest from doctors
           </h2>
-          <Link to="/doctor-sharing" className="text-[11px] font-bold text-[#008985] flex items-center gap-0.5">
+          <Link to="/doctor-sharing" className="text-xs font-semibold text-brand-600 flex items-center gap-0.5">
             Doctor sharing <ChevronRight className="w-3.5 h-3.5" />
           </Link>
         </div>
         {recentNotes.length === 0 ? (
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             No notes yet. When you share a record and the doctor writes back, it shows up here.
           </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {recentNotes.map((n) => (
-              <div key={n._id} className="p-3 rounded-xl border border-[#D5EFEA] bg-[#F0FAF9] text-xs">
-                <div className="flex justify-between text-[10px] text-slate-500 mb-1">
+              <div key={n._id} className="p-3 rounded-xl border border-brand-100 bg-brand-50 text-sm">
+                <div className="flex justify-between text-xs text-slate-500 mb-1">
                   <span>
                     <strong className="text-slate-800">{n.doctorName}</strong> about {n.member?.fullName}
                   </span>

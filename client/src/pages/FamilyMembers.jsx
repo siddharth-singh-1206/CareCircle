@@ -63,8 +63,8 @@ export const getInitials = (name = '') =>
     .join('') || '?';
 
 const inputCls =
-  'w-full px-4 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all';
-const labelCls = 'block text-xs font-bold text-slate-700 uppercase mb-1';
+  'w-full px-4 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all';
+const labelCls = 'block text-sm font-semibold text-slate-700 mb-1.5';
 
 export default function FamilyMembers() {
   const { members, refreshMembers } = useAuth();
@@ -236,10 +236,15 @@ export default function FamilyMembers() {
     setFormData({ ...formData, [field]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
 
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6 bg-[#EDF5F4] min-h-screen">
+    <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Family members</h1>
+        <p className="text-base text-slate-600 mt-1">Everyone you care for, with their allergies, medicines and latest readings.</p>
+      </div>
+
       {notice && (
         <div
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm ${
+          className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 ${
             notice.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'
           }`}
         >
@@ -253,30 +258,30 @@ export default function FamilyMembers() {
       )}
 
       {summaryError && (
-        <div className="bg-amber-50 text-amber-800 px-4 py-2.5 rounded-xl text-xs font-semibold">{summaryError}</div>
+        <div className="bg-amber-50 text-amber-800 px-4 py-2.5 rounded-xl text-sm font-semibold">{summaryError}</div>
       )}
 
       {/* Filter bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search family members by name or relation..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] shadow-sm transition-all"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white text-sm font-medium text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 transition-all border border-line"
             value={searchFilter}
             onChange={(e) => setSearchFilter(e.target.value)}
           />
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center gap-1 bg-white p-1 rounded-xl shadow-sm">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-line">
             {['All', 'Adults', 'Children'].map((tab) => (
               <button
                 key={tab}
                 onClick={() => setTabFilter(tab)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  tabFilter === tab ? 'bg-[#013A40] text-white shadow-xs' : 'text-slate-600 hover:text-[#013A40] hover:bg-slate-100'
+                className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+                  tabFilter === tab ? 'bg-brand-900 text-white' : 'text-slate-600 hover:text-brand-900 hover:bg-slate-100'
                 }`}
               >
                 {tab}
@@ -286,16 +291,16 @@ export default function FamilyMembers() {
 
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 text-xs font-bold shadow-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 text-sm font-semibold transition-colors cursor-pointer border border-line"
           >
-            <Printer className="w-3.5 h-3.5 text-[#008985]" />
+            <Printer className="w-3.5 h-3.5 text-brand-600" />
             <span>Print</span>
           </button>
         </div>
       </div>
 
       {/* Member cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
+      <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-5">
         {filteredMembers.map((member) => {
           const s = summaryByMember[String(member._id)] || { allergies: [], latestVital: null, activeMeds: 0, latestNote: null };
           const topAllergy = s.allergies[0];
@@ -314,27 +319,25 @@ export default function FamilyMembers() {
           return (
             <div
               key={member._id}
-              className="bg-white rounded-3xl p-6 shadow-sm hover:shadow-md flex flex-col justify-between transition-shadow relative"
+              className="bg-white rounded-2xl p-6 hover:border-brand-300 flex flex-col justify-between transition-shadow relative border border-line"
             >
               <div className="space-y-4">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3.5">
-                    <div className="relative shrink-0">
-                      <div className="w-12 h-12 rounded-2xl bg-[#E2F5F8] text-[#028090] flex items-center justify-center font-black text-base shadow-sm">
-                        {getInitials(member.fullName)}
-                      </div>
-                      <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md bg-[#013A40] text-white font-mono text-[9px] font-black shadow-xs">
-                        {member.bloodGroup && member.bloodGroup !== 'Unknown' ? member.bloodGroup : '?'}
-                      </span>
+                    <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center font-bold text-base shrink-0">
+                      {getInitials(member.fullName)}
                     </div>
 
                     <div>
-                      <h3 className="text-base font-bold text-slate-900 tracking-tight leading-snug">{member.fullName}</h3>
+                      <h3 className="text-base font-semibold text-slate-900 tracking-tight leading-snug">{member.fullName}</h3>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="px-2 py-0.5 rounded-md bg-[#E2F5F8] text-[#028090] text-[11px] font-semibold">
+                        <span className="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-700 text-sm font-semibold">
                           {member.relation}
                         </span>
-                        {age !== null && <span className="text-[11px] text-slate-400 font-medium">{age} yrs</span>}
+                        {age !== null && <span className="text-sm text-slate-600">{age} yrs</span>}
+                        {member.bloodGroup && member.bloodGroup !== 'Unknown' && (
+                          <span className="text-sm text-slate-600">• Blood {member.bloodGroup}</span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -342,7 +345,7 @@ export default function FamilyMembers() {
                   <div className="flex items-center gap-0.5">
                     <button
                       onClick={() => openEditModal(member)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#008985] hover:bg-slate-50 transition-colors cursor-pointer"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-slate-50 transition-colors cursor-pointer"
                       title="Edit profile"
                     >
                       <Pencil className="w-4 h-4" />
@@ -359,7 +362,7 @@ export default function FamilyMembers() {
 
                 {/* Allergy banner: only recorded allergies */}
                 {topAllergy ? (
-                  <div className={`px-3 py-2 rounded-xl flex items-center justify-between text-xs font-semibold ${style.box}`}>
+                  <div className={`px-3 py-2 rounded-xl flex items-center justify-between text-sm font-semibold ${style.box}`}>
                     <div className="flex items-center gap-1.5 min-w-0">
                       <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">
@@ -367,39 +370,39 @@ export default function FamilyMembers() {
                         {s.allergies.length > 1 ? ` +${s.allergies.length - 1} more` : ''}
                       </span>
                     </div>
-                    <span className={`px-2 py-0.5 rounded-md text-[9px] uppercase tracking-wider font-bold shrink-0 ${style.badge}`}>
+                    <span className={`px-2 py-0.5 rounded-lg text-xs font-semibold shrink-0 ${style.badge}`}>
                       {topAllergy.severity}
                     </span>
                   </div>
                 ) : (
-                  <div className="px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs font-medium bg-slate-50 text-slate-500">
+                  <div className="px-3 py-2 rounded-xl flex items-center gap-1.5 text-sm font-medium bg-slate-50 text-slate-500">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                     <span>No allergies recorded</span>
                   </div>
                 )}
 
-                <div className="p-3.5 rounded-2xl bg-slate-50 space-y-2 text-xs">
+                <div className="p-3.5 rounded-2xl bg-slate-50 space-y-2 text-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-400 flex items-center gap-1.5 shrink-0">
-                      <Stethoscope className="w-3.5 h-3.5 text-[#008985]" />
+                    <span className="text-slate-500 flex items-center gap-1.5 shrink-0">
+                      <Stethoscope className="w-3.5 h-3.5 text-brand-600" />
                       <span>Primary doctor:</span>
                     </span>
-                    <span className="font-bold text-slate-800 truncate">
-                      {member.primaryDoctor?.name || <span className="text-slate-400 font-medium">Not added</span>}
+                    <span className="font-semibold text-slate-800 truncate">
+                      {member.primaryDoctor?.name || <span className="text-slate-500 font-medium">Not added</span>}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400 flex items-center gap-1.5">
-                      <Activity className="w-3.5 h-3.5 text-[#028090]" />
+                    <span className="text-slate-500 flex items-center gap-1.5">
+                      <Activity className="w-3.5 h-3.5 text-brand-600" />
                       <span>Latest vitals:</span>
                     </span>
                     <span className="font-semibold text-slate-700">
-                      {vitalText || <span className="text-slate-400 font-medium">None recorded</span>}
+                      {vitalText || <span className="text-slate-500 font-medium">None recorded</span>}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400 flex items-center gap-1.5">
-                      <Pill className="w-3.5 h-3.5 text-[#028090]" />
+                    <span className="text-slate-500 flex items-center gap-1.5">
+                      <Pill className="w-3.5 h-3.5 text-brand-600" />
                       <span>Active medicines:</span>
                     </span>
                     <span className="font-semibold text-slate-700">{s.activeMeds}</span>
@@ -407,20 +410,20 @@ export default function FamilyMembers() {
                 </div>
 
                 {/* Real doctor notes only */}
-                <div className="p-3.5 rounded-2xl bg-[#E6F7F3]/40 border border-[#00A896]/20 space-y-1.5 text-xs">
-                  <span className="text-[10px] font-bold text-[#013A40] flex items-center gap-1">
-                    <Stethoscope className="w-3.5 h-3.5 text-[#00A896]" />
+                <div className="p-3.5 rounded-2xl bg-brand-50/40 border border-brand-500/20 space-y-1.5 text-sm">
+                  <span className="text-xs font-semibold text-brand-900 flex items-center gap-1">
+                    <Stethoscope className="w-3.5 h-3.5 text-brand-500" />
                     <span>Latest doctor note</span>
                   </span>
                   {s.latestNote ? (
                     <>
-                      <p className="text-[11px] text-slate-700 font-medium leading-relaxed italic">"{s.latestNote.comment}"</p>
-                      <span className="text-[10px] text-slate-500">
+                      <p className="text-xs text-slate-700 font-medium leading-relaxed italic">"{s.latestNote.comment}"</p>
+                      <span className="text-xs text-slate-500">
                         {s.latestNote.doctorName} • {new Date(s.latestNote.createdAt).toLocaleDateString()}
                       </span>
                     </>
                   ) : (
-                    <p className="text-[11px] text-slate-500">No doctor notes yet.</p>
+                    <p className="text-xs text-slate-500">No doctor notes yet.</p>
                   )}
                 </div>
               </div>
@@ -429,7 +432,7 @@ export default function FamilyMembers() {
                 <button
                   type="button"
                   onClick={() => setSelectedDossierMember(member)}
-                  className="w-full py-2.5 bg-[#013A40] hover:bg-[#024D55] text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                  className="w-full py-2.5 bg-brand-900 hover:bg-brand-800 text-white rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <User className="w-3.5 h-3.5" />
                   <span>View profile</span>
@@ -443,20 +446,20 @@ export default function FamilyMembers() {
         <button
           type="button"
           onClick={openAddModal}
-          className="border-2 border-dashed border-slate-200 hover:border-[#008985] rounded-3xl p-8 flex flex-col items-center justify-center text-center cursor-pointer bg-white/60 hover:bg-white hover:shadow-md transition-all min-h-[300px] space-y-4 group"
+          className="border-2 border-dashed border-slate-200 hover:border-brand-600 rounded-2xl p-8 flex flex-col items-center justify-center text-center cursor-pointer bg-white/60 hover:bg-white hover:border-brand-300 transition-all min-h-[300px] space-y-4 group"
         >
-          <div className="w-14 h-14 rounded-2xl bg-[#E0F5F2] text-[#008985] flex items-center justify-center group-hover:scale-105 transition-transform shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center group-hover:scale-105 transition-transform border border-line">
             <Plus className="w-6 h-6 stroke-[2.5]" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-base font-bold text-slate-800">Add a family member</h3>
-            <p className="text-xs text-slate-400 max-w-xs leading-relaxed">
+            <h3 className="text-base font-semibold text-slate-800">Add a family member</h3>
+            <p className="text-sm text-slate-500 max-w-xs leading-relaxed">
               Add a spouse, child or parent to manage their health records
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#013A40] group-hover:bg-[#024D55] text-white rounded-xl text-xs font-bold shadow-sm transition-colors">
+          <span className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-brand-900 group-hover:bg-brand-800 text-white rounded-xl text-sm font-semibold transition-colors">
             <User className="w-3.5 h-3.5" />
-            <span>Add Member</span>
+            <span>Add member</span>
           </span>
         </button>
       </div>
@@ -464,14 +467,14 @@ export default function FamilyMembers() {
       {/* Add / Edit modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
-            <h2 className="text-lg font-bold text-slate-900">
-              {editingMember ? `Edit ${editingMember.fullName}` : 'Add New Family Member'}
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-pop max-h-[90vh] overflow-y-auto space-y-4">
+            <h2 className="text-xl font-semibold text-slate-900">
+              {editingMember ? `Edit ${editingMember.fullName}` : 'Add family member'}
             </h2>
 
             <form onSubmit={handleFormSubmit} className="space-y-4">
               <div>
-                <label className={labelCls}>Full Name</label>
+                <label className={labelCls}>Full name</label>
                 <input type="text" required maxLength={100} className={inputCls} value={formData.fullName} onChange={setField('fullName')} />
               </div>
 
@@ -487,7 +490,7 @@ export default function FamilyMembers() {
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Blood Group</label>
+                  <label className={labelCls}>Blood group</label>
                   <select className={inputCls} value={formData.bloodGroup} onChange={setField('bloodGroup')}>
                     {BLOOD_GROUPS.map((b) => (
                       <option key={b} value={b}>
@@ -500,7 +503,7 @@ export default function FamilyMembers() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={labelCls}>Date of Birth</label>
+                  <label className={labelCls}>Date of birth</label>
                   <input
                     type="date"
                     max={new Date().toISOString().slice(0, 10)}
@@ -520,7 +523,7 @@ export default function FamilyMembers() {
               </div>
 
               <fieldset className="space-y-3 pt-1">
-                <legend className="text-[11px] font-black uppercase tracking-wider text-rose-700 mb-1">Emergency contact</legend>
+                <legend className="text-xs font-bold text-rose-700 mb-1">Emergency contact</legend>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className={labelCls}>Name</label>
@@ -545,7 +548,7 @@ export default function FamilyMembers() {
               </fieldset>
 
               <fieldset className="space-y-3 pt-1">
-                <legend className="text-[11px] font-black uppercase tracking-wider text-[#008985] mb-1">Primary doctor (optional)</legend>
+                <legend className="text-xs font-bold text-brand-600 mb-1">Primary doctor (optional)</legend>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className={labelCls}>Doctor name</label>
@@ -569,7 +572,7 @@ export default function FamilyMembers() {
                 </div>
               </fieldset>
 
-              <label className="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
+              <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
                 <input
                   type="checkbox"
                   className="mt-0.5"
@@ -583,23 +586,23 @@ export default function FamilyMembers() {
               </label>
 
               {formError && (
-                <div className="px-3 py-2 rounded-xl bg-rose-50 text-rose-800 text-xs font-semibold">{formError}</div>
+                <div className="px-3 py-2 rounded-xl bg-rose-50 text-rose-800 text-sm font-semibold">{formError}</div>
               )}
 
               <div className="flex items-center justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800 rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 text-xs font-bold bg-[#013A40] hover:bg-[#024D55] disabled:opacity-60 text-white rounded-xl shadow-sm cursor-pointer transition-colors"
+                  className="px-5 py-2.5 text-sm font-semibold bg-brand-900 hover:bg-brand-800 disabled:opacity-60 text-white rounded-xl cursor-pointer transition-colors"
                 >
-                  {saving ? 'Saving…' : editingMember ? 'Save Changes' : 'Save Profile'}
+                  {saving ? 'Saving…' : editingMember ? 'Save changes' : 'Save profile'}
                 </button>
               </div>
             </form>

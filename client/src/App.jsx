@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Sidebar from './components/Sidebar';
@@ -20,7 +20,7 @@ const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7FAF9] text-[#013A40] text-sm font-semibold">
+      <div className="min-h-screen flex items-center justify-center bg-canvas text-brand-900 text-base font-semibold">
         Loading CareCircle...
       </div>
     );
@@ -40,19 +40,18 @@ const HomeDispatcher = () => {
   return <Dashboard />;
 };
 
-// Main App Layout matching the screenshot: Left Sidebar + Top Navbar + Main Content
+// App shell: sidebar (a drawer below lg) + top bar + page content.
 const Layout = ({ children }) => {
+  const [navOpen, setNavOpen] = useState(false);
   return (
-    <div className="min-h-screen bg-[#EDF5F4] flex flex-row text-slate-800">
-      {/* Left Deep Teal Sidebar */}
-      <Sidebar />
+    <div className="min-h-screen bg-canvas flex flex-row text-slate-800">
+      <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
 
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <TopNavbar />
+        <TopNavbar onMenu={() => setNavOpen(true)} />
         <main className="flex-1 overflow-y-auto">{children}</main>
-        <footer className="border-t border-slate-200/80 py-3.5 px-8 text-center sm:text-left text-[11px] text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2 bg-white">
-          <span className="font-semibold text-[#013A40]">CareCircle • Family Health Management Platform</span>
+        <footer className="border-t border-slate-200/80 py-3.5 px-8 text-center sm:text-left text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2 bg-white">
+          <span className="font-semibold text-brand-900">CareCircle • Family Health Management Platform</span>
           <span>GLA University Mathura (2026-27)</span>
         </footer>
       </div>

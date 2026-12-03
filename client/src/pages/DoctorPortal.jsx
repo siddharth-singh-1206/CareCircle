@@ -45,14 +45,14 @@ const vitalSummary = (v) => {
 };
 
 const Card = ({ icon: Icon, title, children }) => (
-  <section className="bg-white rounded-3xl p-5 shadow-sm space-y-3 break-inside-avoid">
-    <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-      <Icon className="w-4 h-4 text-[#008985]" /> {title}
+  <section className="bg-white rounded-2xl p-5 space-y-3 break-inside-avoid border border-line">
+    <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+      <Icon className="w-4 h-4 text-brand-600" /> {title}
     </h2>
     {children}
   </section>
 );
-const Empty = ({ children }) => <p className="text-xs text-slate-400">{children}</p>;
+const Empty = ({ children }) => <p className="text-sm text-slate-500">{children}</p>;
 
 export default function DoctorPortal() {
   const { token } = useParams();
@@ -126,17 +126,17 @@ export default function DoctorPortal() {
   };
 
   if (loading) {
-    return <div className="min-h-screen bg-[#EDF5F4] flex items-center justify-center text-xs text-slate-500">Loading health record…</div>;
+    return <div className="min-h-screen bg-canvas flex items-center justify-center text-sm text-slate-500">Loading health record…</div>;
   }
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-[#EDF5F4] flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-sm space-y-3">
-          <Lock className="w-10 h-10 text-slate-400 mx-auto" />
-          <h1 className="text-lg font-bold text-slate-900">This link can't be opened</h1>
-          <p className="text-sm text-slate-600">{error}</p>
-          <p className="text-xs text-slate-400">Ask the family to share the record with you again.</p>
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl p-8 max-w-md w-full text-center space-y-3 border border-line">
+          <Lock className="w-10 h-10 text-slate-500 mx-auto" />
+          <h1 className="text-xl font-semibold text-slate-900">This link can't be opened</h1>
+          <p className="text-base text-slate-600">{error}</p>
+          <p className="text-sm text-slate-500">Ask the family to share the record with you again.</p>
         </div>
       </div>
     );
@@ -150,17 +150,17 @@ export default function DoctorPortal() {
   const notes = (grantInfo.doctorNotes || []).slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   return (
-    <div className="min-h-screen bg-[#EDF5F4] py-8 px-4 sm:px-6 lg:px-8 text-slate-800">
+    <div className="min-h-screen bg-canvas py-8 px-4 sm:px-6 lg:px-8 text-slate-800">
       <div className="max-w-4xl mx-auto space-y-5">
-        <div className="bg-white rounded-3xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-line">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#E6F7F3] flex items-center justify-center shrink-0">
-              <Stethoscope className="w-6 h-6 text-[#008985]" />
+            <div className="w-12 h-12 rounded-2xl bg-brand-50 flex items-center justify-center shrink-0">
+              <Stethoscope className="w-6 h-6 text-brand-600" />
             </div>
             <div>
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#008985]">Shared health record • read only</span>
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">{patient.fullName}</h1>
-              <p className="text-xs text-slate-500">
+              <span className="text-sm text-slate-600">Shared health record, read only</span>
+              <h1 className="text-xl font-bold text-slate-900 tracking-tight">{patient.fullName}</h1>
+              <p className="text-sm text-slate-500">
                 Shared with <strong className="text-slate-800">{grantInfo.doctorName}</strong> by {grantInfo.grantedBy}
               </p>
             </div>
@@ -168,14 +168,14 @@ export default function DoctorPortal() {
           <div className="flex items-center gap-3 shrink-0 print:hidden">
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-sm font-semibold cursor-pointer"
             >
-              <Printer className="w-4 h-4 text-[#008985]" /> Print
+              <Printer className="w-4 h-4 text-brand-600" /> Print
             </button>
             <div className="text-right bg-slate-50 p-3 rounded-2xl">
-              <span className="text-[10px] font-bold uppercase text-slate-400 block">Access until</span>
-              <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5 mt-0.5">
-                <Clock className="w-3.5 h-3.5 text-[#008985]" />
+              <span className="text-xs font-semibold text-slate-500 block">Access until</span>
+              <div className="text-sm font-semibold text-slate-800 flex items-center gap-1.5 mt-0.5">
+                <Clock className="w-3.5 h-3.5 text-brand-600" />
                 {fmtDateTime(grantInfo.expiresAt)}
               </div>
             </div>
@@ -183,31 +183,31 @@ export default function DoctorPortal() {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-white p-4 rounded-2xl shadow-sm">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Blood group</span>
-            <div className="text-lg font-black text-rose-600 flex items-center gap-1 mt-0.5">
+          <div className="bg-white p-4 rounded-2xl border border-line">
+            <span className="text-xs font-semibold text-slate-500 block">Blood group</span>
+            <div className="text-xl font-bold text-rose-600 flex items-center gap-1 mt-0.5">
               <Droplet className="w-4 h-4" />
               {patient.bloodGroup || 'Unknown'}
             </div>
           </div>
-          <div className="bg-white p-4 rounded-2xl shadow-sm">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Age & gender</span>
-            <div className="text-sm font-bold text-slate-800 mt-1">
+          <div className="bg-white p-4 rounded-2xl border border-line">
+            <span className="text-xs font-semibold text-slate-500 block">Age & gender</span>
+            <div className="text-base font-semibold text-slate-800 mt-1">
               {[age !== null ? `${age} yrs` : null, patient.gender].filter(Boolean).join(' • ') || '—'}
             </div>
           </div>
-          <div className="bg-white p-4 rounded-2xl shadow-sm">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Primary doctor</span>
-            <div className="text-xs font-bold text-slate-800 mt-1 truncate">{patient.primaryDoctor?.name || '—'}</div>
+          <div className="bg-white p-4 rounded-2xl border border-line">
+            <span className="text-xs font-semibold text-slate-500 block">Primary doctor</span>
+            <div className="text-sm font-semibold text-slate-800 mt-1 truncate">{patient.primaryDoctor?.name || '—'}</div>
           </div>
-          <div className="bg-white p-4 rounded-2xl shadow-sm">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Emergency contact</span>
-            <div className="text-xs font-bold text-slate-800 mt-1 truncate">
+          <div className="bg-white p-4 rounded-2xl border border-line">
+            <span className="text-xs font-semibold text-slate-500 block">Emergency contact</span>
+            <div className="text-sm font-semibold text-slate-800 mt-1 truncate">
               {patient.emergencyContact?.name ? (
                 <>
                   {patient.emergencyContact.name}
                   {patient.emergencyContact.phone && (
-                    <a href={`tel:${patient.emergencyContact.phone}`} className="block text-[#008985]">
+                    <a href={`tel:${patient.emergencyContact.phone}`} className="block text-brand-600">
                       {patient.emergencyContact.phone}
                     </a>
                   )}
@@ -220,7 +220,7 @@ export default function DoctorPortal() {
         </div>
 
         {grantInfo.chiefComplaint && (
-          <div className={`p-4 rounded-2xl text-xs shadow-sm ${grantInfo.urgency === 'urgent' ? 'bg-rose-50 text-rose-900' : 'bg-white text-slate-700'}`}>
+          <div className={`p-4 rounded-2xl text-sm ${grantInfo.urgency === 'urgent' ? 'bg-rose-50 text-rose-900' : 'bg-white text-slate-700'}`}>
             <strong>{grantInfo.urgency === 'urgent' ? 'Urgent — reason for sharing: ' : 'Reason for sharing: '}</strong>
             {grantInfo.chiefComplaint}
           </div>
@@ -232,11 +232,11 @@ export default function DoctorPortal() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {categories.allergies.map((a) => (
                   <div key={a._id} className="p-3 rounded-xl bg-rose-50">
-                    <div className="flex justify-between text-xs font-bold text-rose-900">
+                    <div className="flex justify-between text-sm font-semibold text-rose-900">
                       <span>{a.title}</span>
-                      <span className="text-[10px] uppercase">{a.severity}</span>
+                      <span className="text-xs">{a.severity}</span>
                     </div>
-                    {a.notes && <p className="text-[11px] text-slate-600 mt-1">{a.notes}</p>}
+                    {a.notes && <p className="text-xs text-slate-600 mt-1">{a.notes}</p>}
                   </div>
                 ))}
               </div>
@@ -251,7 +251,7 @@ export default function DoctorPortal() {
             {categories.medications?.length ? (
               <div className="divide-y divide-slate-100">
                 {categories.medications.map((m) => (
-                  <div key={m._id} className="py-2 text-xs flex flex-col sm:flex-row sm:justify-between gap-1">
+                  <div key={m._id} className="py-2 text-sm flex flex-col sm:flex-row sm:justify-between gap-1">
                     <div>
                       <strong className="text-slate-900">{m.medicineName}</strong> {m.dosage}
                       {m.purpose && <span className="text-slate-500"> — {m.purpose}</span>}
@@ -273,7 +273,7 @@ export default function DoctorPortal() {
         {permitted.includes('chronic_conditions') && (
           <Card icon={HeartPulse} title="Chronic conditions">
             {categories.chronic_conditions?.length ? (
-              <ul className="space-y-1.5 text-xs">
+              <ul className="space-y-1.5 text-sm">
                 {categories.chronic_conditions.map((c) => (
                   <li key={c._id}>
                     <strong className="text-slate-900">{c.title}</strong>
@@ -291,7 +291,7 @@ export default function DoctorPortal() {
         {permitted.includes('vitals') && (
           <Card icon={Activity} title="Recent vitals">
             {categories.vitals?.length ? (
-              <ul className="space-y-1.5 text-xs">
+              <ul className="space-y-1.5 text-sm">
                 {categories.vitals.map((v) => (
                   <li key={v._id} className="flex flex-col sm:flex-row sm:justify-between gap-1">
                     <span className="text-slate-800 font-semibold">{vitalSummary(v) || v.title}</span>
@@ -308,7 +308,7 @@ export default function DoctorPortal() {
         {permitted.includes('vaccinations') && (
           <Card icon={Syringe} title="Vaccinations">
             {categories.vaccinations?.length ? (
-              <ul className="space-y-1.5 text-xs">
+              <ul className="space-y-1.5 text-sm">
                 {categories.vaccinations.map((v) => (
                   <li key={v._id}>
                     <strong className="text-slate-900">{v.title}</strong>
@@ -325,20 +325,20 @@ export default function DoctorPortal() {
 
         {hasDocs && (
           <Card icon={FileText} title="Documents">
-            {docError && <p className="text-xs text-rose-700 font-semibold">{docError}</p>}
+            {docError && <p className="text-sm text-rose-700 font-semibold">{docError}</p>}
             {categories.documents?.length ? (
               <div className="divide-y divide-slate-100">
                 {categories.documents.map((d) => (
-                  <div key={d._id} className="py-2 flex items-center justify-between gap-3 text-xs">
+                  <div key={d._id} className="py-2 flex items-center justify-between gap-3 text-sm">
                     <div className="min-w-0">
-                      <div className="font-bold text-slate-900 truncate">{d.title}</div>
+                      <div className="font-semibold text-slate-900 truncate">{d.title}</div>
                       <div className="text-slate-500">
                         {[d.category, d.doctorOrLab, fmtDate(d.recordDate)].filter(Boolean).join(' • ')}
                       </div>
                     </div>
                     <button
                       onClick={() => openDocument(d)}
-                      className="px-3 py-1.5 rounded-lg bg-[#013A40] hover:bg-[#024D55] text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0 print:hidden"
+                      className="px-3 py-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer shrink-0 print:hidden"
                     >
                       <ExternalLink className="w-3.5 h-3.5" /> Open
                     </button>
@@ -355,8 +355,8 @@ export default function DoctorPortal() {
           {notes.length ? (
             <div className="space-y-2">
               {notes.map((n) => (
-                <div key={n._id} className="p-3 rounded-xl border border-[#D5EFEA] bg-[#F0FAF9] text-xs">
-                  <div className="flex justify-between text-[10px] text-slate-500 mb-1">
+                <div key={n._id} className="p-3 rounded-xl border border-brand-100 bg-brand-50 text-sm">
+                  <div className="flex justify-between text-xs text-slate-500 mb-1">
                     <strong className="text-slate-800">{n.doctorName}</strong>
                     <span>{fmtDateTime(n.createdAt)}</span>
                   </div>
@@ -375,27 +375,27 @@ export default function DoctorPortal() {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Advice or note for the family…"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-[#008985]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
               <div className="flex items-center justify-between gap-2">
-                <span className={`text-xs font-semibold ${noteMsg?.type === 'error' ? 'text-rose-700' : 'text-emerald-700'}`}>{noteMsg?.text}</span>
+                <span className={`text-sm font-semibold ${noteMsg?.type === 'error' ? 'text-rose-700' : 'text-emerald-700'}`}>{noteMsg?.text}</span>
                 <button
                   onClick={saveNote}
                   disabled={savingNote || !note.trim()}
-                  className="px-4 py-2 rounded-xl bg-[#00A896] hover:bg-[#008985] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-sm font-semibold flex items-center gap-1 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" /> {savingNote ? 'Sending…' : 'Send note'}
                 </button>
               </div>
             </div>
           ) : (
-            <p className="text-[11px] text-slate-400 print:hidden">
+            <p className="text-xs text-slate-500 print:hidden">
               Doctors with a CareCircle account can sign in to leave notes for the family.
             </p>
           )}
         </Card>
 
-        <p className="text-[10px] text-slate-400 text-center">
+        <p className="text-xs text-slate-500 text-center">
           Information entered by the family. Every time this link is opened, the family can see it.
         </p>
       </div>

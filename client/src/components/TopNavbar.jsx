@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Bell, Upload, LogOut, Pill, FileText, Users, MessageSquare, PackageOpen, XCircle, Clock } from 'lucide-react';
+import { Menu, Search, Bell, Upload, LogOut, Pill, FileText, Users, MessageSquare, PackageOpen, XCircle, Clock } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { localDate } from '../pages/Medications';
@@ -85,7 +85,7 @@ const buildDoctorNotifications = ({ requests }) =>
     }))
     .sort((a, b) => b.at - a.at);
 
-export default function TopNavbar() {
+export default function TopNavbar({ onMenu }) {
   const { user, family, members, logout } = useAuth();
   const isDoctor = user?.role === 'doctor';
   const navigate = useNavigate();
@@ -224,14 +224,22 @@ export default function TopNavbar() {
   };
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200/80 px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+    <header className="h-16 bg-white border-b border-line px-4 sm:px-6 flex items-center justify-between gap-3 sm:gap-4 sticky top-0 z-30">
+      <button
+        type="button"
+        onClick={onMenu}
+        aria-label="Open menu"
+        className="lg:hidden -ml-1 p-2 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0"
+      >
+        <Menu className="w-5 h-5" />
+      </button>
       {!isDoctor ? (
         <div className="relative flex-1 max-w-xs sm:max-w-sm" ref={searchRef}>
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search members, medicines, documents…"
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#F0F4F6] text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#008985] focus:bg-white transition-all"
+            className="w-full pl-9 pr-4 py-2 rounded-xl bg-canvas border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white transition-all"
             value={query}
             onFocus={openSearch}
             onChange={(e) => {
@@ -244,20 +252,20 @@ export default function TopNavbar() {
             }}
           />
           {searchOpen && query.trim() && (
-            <div className="absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 py-2 z-50 max-h-80 overflow-y-auto">
+            <div className="absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-pop border border-slate-100 py-2 z-50 max-h-80 overflow-y-auto">
               {!searchData ? (
-                <p className="px-4 py-2 text-xs text-slate-400">Searching…</p>
+                <p className="px-4 py-2 text-sm text-slate-500">Searching…</p>
               ) : results.length === 0 ? (
-                <p className="px-4 py-2 text-xs text-slate-500">No matches.</p>
+                <p className="px-4 py-2 text-sm text-slate-500">No matches.</p>
               ) : (
                 results.map((r) => {
                   const Icon = r.icon;
                   return (
                     <Link key={r.key} to={r.to} className="flex items-center gap-3 px-4 py-2 hover:bg-slate-50">
-                      <Icon className="w-4 h-4 text-[#008985] shrink-0" />
+                      <Icon className="w-4 h-4 text-brand-600 shrink-0" />
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">{r.label}</div>
-                        {r.sub && <div className="text-[11px] text-slate-500 truncate">{r.sub}</div>}
+                        <div className="text-sm font-semibold text-slate-900 truncate">{r.label}</div>
+                        {r.sub && <div className="text-xs text-slate-500 truncate">{r.sub}</div>}
                       </div>
                     </Link>
                   );
@@ -267,7 +275,7 @@ export default function TopNavbar() {
           )}
         </div>
       ) : (
-        <div className="flex-1 text-xs font-semibold text-slate-600 truncate">
+        <div className="flex-1 text-sm font-semibold text-slate-600 truncate">
           {[user?.specialization, user?.hospital, user?.registrationNumber ? `Reg. ${user.registrationNumber}` : '']
             .filter(Boolean)
             .join(' • ')}
@@ -275,8 +283,8 @@ export default function TopNavbar() {
       )}
 
       {!isDoctor && family?.familyName && (
-        <div className="hidden md:flex items-center gap-2 text-xs font-bold text-slate-700">
-          <span className="w-2 h-2 rounded-full bg-[#00A896]"></span>
+        <div className="hidden md:flex items-center gap-2 text-sm font-semibold text-slate-700">
+          <span className="w-2 h-2 rounded-full bg-brand-500"></span>
           {family.familyName}
         </div>
       )}
@@ -286,26 +294,26 @@ export default function TopNavbar() {
           <button
             onClick={toggleNotifications}
             className={`relative p-2 rounded-xl border transition-all cursor-pointer ${
-              showNotifications ? 'bg-[#E6F7F3] border-[#008985] text-[#008985]' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+              showNotifications ? 'bg-brand-50 border-brand-600 text-brand-600' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
             title="Notifications"
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="min-w-4 h-4 px-1 rounded-full bg-[#DE3B3B] text-white text-[9px] font-black absolute -top-1 -right-1 ring-2 ring-white flex items-center justify-center">
+              <span className="min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-xs font-bold absolute -top-1 -right-1 ring-2 ring-white flex items-center justify-center">
                 {unreadCount}
               </span>
             )}
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-2.5 w-80 bg-white rounded-3xl shadow-2xl border border-slate-100 py-3 z-50">
+            <div className="absolute right-0 mt-2.5 w-80 bg-white rounded-2xl shadow-pop border border-slate-100 py-3 z-50">
               <div className="px-5 pb-2 border-b border-slate-100">
-                <h3 className="font-bold text-sm text-slate-900">Notifications</h3>
+                <h3 className="font-semibold text-base text-slate-900">Notifications</h3>
               </div>
               <div className="max-h-96 overflow-y-auto">
                 {notifications.length === 0 ? (
-                  <p className="px-5 py-6 text-xs text-slate-500 text-center">You're all caught up.</p>
+                  <p className="px-5 py-6 text-sm text-slate-500 text-center">You're all caught up.</p>
                 ) : (
                   notifications.map((n) => {
                     const Icon = ICONS[n.type] || Bell;
@@ -317,14 +325,14 @@ export default function TopNavbar() {
                           toggleNotifications();
                           navigate(n.to);
                         }}
-                        className={`w-full text-left px-5 py-3 flex gap-3 hover:bg-slate-50 cursor-pointer ${unread ? 'bg-[#F0FAF9]' : ''}`}
+                        className={`w-full text-left px-5 py-3 flex gap-3 hover:bg-slate-50 cursor-pointer ${unread ? 'bg-brand-50' : ''}`}
                       >
-                        <Icon className="w-4 h-4 text-[#008985] shrink-0 mt-0.5" />
+                        <Icon className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-900">{n.title}</div>
-                          {n.body && <div className="text-[11px] text-slate-600 line-clamp-2">{n.body}</div>}
+                          <div className="text-sm font-semibold text-slate-900">{n.title}</div>
+                          {n.body && <div className="text-xs text-slate-600 line-clamp-2">{n.body}</div>}
                           {(n.type === 'note' || n.type === 'declined' || n.type === 'request') && (
-                            <div className="text-[10px] text-slate-400 mt-0.5">{fmtWhen(n.at)}</div>
+                            <div className="text-xs text-slate-500 mt-0.5">{fmtWhen(n.at)}</div>
                           )}
                         </div>
                       </button>
@@ -339,7 +347,7 @@ export default function TopNavbar() {
         {!isDoctor && (
           <Link
             to="/documents"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#013A40] hover:bg-[#024D55] text-white rounded-xl text-xs font-bold"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-900 hover:bg-brand-800 text-white rounded-xl text-sm font-semibold"
           >
             <Upload className="w-4 h-4" />
             <span className="hidden sm:inline">Upload report</span>
@@ -352,23 +360,23 @@ export default function TopNavbar() {
               setShowProfileMenu((p) => !p);
               setShowNotifications(false);
             }}
-            className="w-8 h-8 rounded-full bg-[#00A896] hover:bg-[#008985] text-white text-xs font-bold flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold flex items-center justify-center cursor-pointer"
             title={user?.name || ''}
           >
             {initial}
           </button>
           {showProfileMenu && (
-            <div className="absolute right-0 mt-2.5 w-72 bg-white rounded-3xl shadow-2xl border border-slate-100 py-3 z-50">
+            <div className="absolute right-0 mt-2.5 w-72 bg-white rounded-2xl shadow-pop border border-slate-100 py-3 z-50">
               <div className="px-5 pb-3 border-b border-slate-100">
-                <h3 className="font-bold text-sm text-slate-900 truncate">{user?.name}</h3>
-                <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
-                <span className="inline-block px-2 py-0.5 rounded-full bg-[#E6F7F3] text-[#008985] text-[10px] font-bold mt-1">
+                <h3 className="font-semibold text-base text-slate-900 truncate">{user?.name}</h3>
+                <p className="text-xs text-slate-500 truncate">{user?.email}</p>
+                <span className="inline-block px-2 py-0.5 rounded-full bg-brand-50 text-brand-600 text-xs font-semibold mt-1">
                   {isDoctor ? 'Doctor' : 'Family account'}
                 </span>
               </div>
               <button
                 onClick={handleLogout}
-                className="w-full text-left px-5 py-2.5 mt-1 text-xs font-bold text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                className="w-full text-left px-5 py-2.5 mt-1 text-sm font-semibold text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" /> Sign out
               </button>

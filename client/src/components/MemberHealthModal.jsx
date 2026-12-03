@@ -53,11 +53,11 @@ const initials = (name = '') =>
     .join('') || '?';
 
 const Section = ({ icon: Icon, iconClass, title, right, onAdd, addLabel, children }) => (
-  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-3">
+  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 space-y-3">
     <div className="flex items-center justify-between pb-2 border-b border-slate-100">
       <div className="flex items-center gap-2">
         <Icon className={`w-4 h-4 ${iconClass}`} />
-        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">{title}</h3>
+        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
       </div>
       <div className="flex items-center gap-2">
         {right}
@@ -65,7 +65,7 @@ const Section = ({ icon: Icon, iconClass, title, right, onAdd, addLabel, childre
           <button
             type="button"
             onClick={onAdd}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E6F7F3] hover:bg-[#D5F2E9] text-[#008985] text-[11px] font-bold cursor-pointer print:hidden"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-600 text-xs font-semibold cursor-pointer print:hidden"
           >
             <Plus className="w-3 h-3" />
             <span>{addLabel || 'Add'}</span>
@@ -82,14 +82,14 @@ const DeleteBtn = ({ onClick }) => (
     type="button"
     onClick={onClick}
     title="Delete"
-    className="p-1 rounded-md text-slate-300 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0 print:hidden"
+    className="p-1 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0 print:hidden"
   >
     <Trash2 className="w-3.5 h-3.5" />
   </button>
 );
 
 const fieldCls =
-  'w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#008985]';
+  'w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600';
 
 const RECORD_LABEL = {
   allergy: 'allergy',
@@ -144,7 +144,7 @@ function RecordForm({ type, onSave, onCancel, saving, error }) {
         </select>
       )}
       {(type === 'chronic_condition' || type === 'surgery') && (
-        <label className="block text-[11px] text-slate-500">
+        <label className="block text-xs text-slate-500">
           {type === 'surgery' ? 'Date (optional)' : 'Diagnosed on (optional)'}
           <input type="date" max={today} className={fieldCls} value={f.diagnosedDate} onChange={set('diagnosedDate')} />
         </label>
@@ -159,7 +159,7 @@ function RecordForm({ type, onSave, onCancel, saving, error }) {
             ['spO2', 'SpO2 (%)', 50, 100],
             ['weightKg', 'Weight (kg)', 1, 400],
           ].map(([k, label, min, max]) => (
-            <label key={k} className="block text-[11px] text-slate-500">
+            <label key={k} className="block text-xs text-slate-500">
               {label}
               <input type="number" step="any" min={min} max={max} className={fieldCls} value={f[k]} onChange={set(k)} />
             </label>
@@ -173,16 +173,16 @@ function RecordForm({ type, onSave, onCancel, saving, error }) {
         value={f.notes}
         onChange={set('notes')}
       />
-      {bpHalf && <p className="text-[11px] text-amber-700">Enter both blood pressure numbers.</p>}
-      {error && <p className="text-[11px] text-rose-700 font-semibold">{error}</p>}
+      {bpHalf && <p className="text-xs text-amber-700">Enter both blood pressure numbers.</p>}
+      {error && <p className="text-xs text-rose-700 font-semibold">{error}</p>}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className="px-3 py-1.5 text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
+        <button type="button" onClick={onCancel} className="px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">
           Cancel
         </button>
         <button
           type="submit"
           disabled={saving || vitalEmpty || bpHalf}
-          className="px-3.5 py-1.5 rounded-lg bg-[#013A40] hover:bg-[#024D55] disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
+          className="px-3.5 py-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
         >
           {saving ? 'Saving…' : `Save ${RECORD_LABEL[type]}`}
         </button>
@@ -191,7 +191,7 @@ function RecordForm({ type, onSave, onCancel, saving, error }) {
   );
 }
 
-const Empty = ({ children }) => <p className="text-xs text-slate-500 italic">{children}</p>;
+const Empty = ({ children }) => <p className="text-sm text-slate-500 italic">{children}</p>;
 
 export default function MemberHealthModal({ isOpen, onClose, member, onSelectDashboardMember, onChanged }) {
   const navigate = useNavigate();
@@ -315,26 +315,21 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
       onClick={onClose}
     >
       <div
-        className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-slate-100 overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="bg-white w-full max-w-3xl rounded-2xl shadow-pop border border-slate-100 overflow-hidden my-auto max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-[#013A40] text-white p-5 sm:p-6 flex items-start justify-between gap-4 shrink-0">
+        <div className="bg-brand-900 text-white p-5 sm:p-6 flex items-start justify-between gap-4 shrink-0">
           <div className="flex items-center gap-4">
-            <div className="relative">
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 ring-2 ring-white/20 flex items-center justify-center text-xl font-black">
-                {initials(m.fullName)}
-              </div>
-              <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md bg-[#00A896] text-white text-[10px] font-black font-mono shadow-xs">
-                {m.bloodGroup && m.bloodGroup !== 'Unknown' ? m.bloodGroup : '?'}
-              </span>
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 flex items-center justify-center text-xl font-bold shrink-0">
+              {initials(m.fullName)}
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight">{m.fullName}</h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-[#E6F7F3] text-xs font-bold">{m.relation}</span>
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight">{m.fullName}</h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-brand-50 text-sm font-semibold">{m.relation}</span>
               </div>
-              <p className="text-xs text-white/70 mt-1 flex items-center gap-3 flex-wrap">
+              <p className="text-sm text-white/80 mt-1 flex items-center gap-3 flex-wrap">
                 {age !== null && (
                   <span>
                     Age: <strong className="text-white font-semibold">{age} yrs</strong>
@@ -343,9 +338,14 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                 <span>
                   Gender: <strong className="text-white font-semibold">{m.gender || '—'}</strong>
                 </span>
+                {m.bloodGroup && m.bloodGroup !== 'Unknown' && (
+                  <span>
+                    Blood: <strong className="text-white font-semibold">{m.bloodGroup}</strong>
+                  </span>
+                )}
                 {m.emergencyCode && (
                   <span>
-                    Code: <span className="font-mono text-white/90 font-bold">{m.emergencyCode}</span>
+                    Code: <span className="tabular-nums text-white/90 font-semibold">{m.emergencyCode}</span>
                   </span>
                 )}
               </p>
@@ -370,37 +370,37 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
         </div>
 
         {/* Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 bg-[#F8FAF9] flex-1">
-          {loading && <div className="text-center text-sm text-slate-500 font-semibold py-6">Loading profile…</div>}
-          {error && <div className="px-4 py-3 rounded-xl bg-rose-50 text-rose-800 text-xs font-semibold">{error}</div>}
+        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 bg-canvas flex-1">
+          {loading && <div className="text-center text-base text-slate-500 font-semibold py-6">Loading profile…</div>}
+          {error && <div className="px-4 py-3 rounded-xl bg-rose-50 text-rose-800 text-sm font-semibold">{error}</div>}
 
           {!loading && !error && (
             <>
               {/* Emergency contact */}
-              <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="bg-white rounded-2xl p-4 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
                     <Phone className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Emergency contact</span>
+                    <span className="text-xs font-semibold text-slate-500 block">Emergency contact</span>
                     {contact.name || contact.phone ? (
                       <>
-                        <span className="text-sm font-bold text-slate-900">
+                        <span className="text-base font-semibold text-slate-900">
                           {contact.name || 'Unnamed'}
                           {contact.relation ? ` (${contact.relation})` : ''}
                         </span>
-                        <span className="text-xs text-slate-500 block font-mono">{contact.phone || 'No phone number'}</span>
+                        <span className="text-sm text-slate-500 block tabular-nums">{contact.phone || 'No phone number'}</span>
                       </>
                     ) : (
-                      <span className="text-sm font-semibold text-amber-700">Not added. Edit this member to add one.</span>
+                      <span className="text-base font-semibold text-amber-700">Not added. Edit this member to add one.</span>
                     )}
                   </div>
                 </div>
                 {contact.phone && (
                   <a
                     href={`tel:${contact.phone}`}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold transition-all shrink-0 cursor-pointer"
                   >
                     <Phone className="w-3.5 h-3.5" />
                     <span>Call</span>
@@ -409,12 +409,12 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
               </div>
 
               {/* Doctor & notes */}
-              <Section icon={Stethoscope} iconClass="text-[#008985]" title="Primary doctor & doctor notes">
+              <Section icon={Stethoscope} iconClass="text-brand-600" title="Primary doctor & doctor notes">
                 {doctor.name ? (
-                  <div className="text-xs">
-                    <h4 className="text-sm font-bold text-slate-900">{doctor.name}</h4>
+                  <div className="text-sm">
+                    <h4 className="text-base font-semibold text-slate-900">{doctor.name}</h4>
                     {doctor.hospital && <p className="text-slate-600">{doctor.hospital}</p>}
-                    {doctor.phone && <p className="text-slate-500 font-mono">{doctor.phone}</p>}
+                    {doctor.phone && <p className="text-slate-500 tabular-nums">{doctor.phone}</p>}
                   </div>
                 ) : (
                   <Empty>No primary doctor added.</Empty>
@@ -422,10 +422,10 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                 {notes.length > 0 ? (
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-1 pt-1">
                     {notes.map((n, i) => (
-                      <div key={n._id || i} className="p-3 rounded-xl text-xs space-y-1 border bg-white border-[#D5EFEA]">
-                        <div className="flex items-center justify-between text-[10px]">
+                      <div key={n._id || i} className="p-3 rounded-xl text-sm space-y-1 border bg-white border-brand-100">
+                        <div className="flex items-center justify-between text-xs">
                           <strong className="text-slate-900">{n.doctorName || n.grantDoctor}</strong>
-                          <span className="text-slate-400">{fmtDate(n.createdAt)}</span>
+                          <span className="text-slate-500">{fmtDate(n.createdAt)}</span>
                         </div>
                         <p className="text-slate-700 leading-relaxed">{n.comment}</p>
                       </div>
@@ -439,26 +439,26 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
               {/* Medications */}
               <Section
                 icon={Pill}
-                iconClass="text-[#00A896]"
+                iconClass="text-brand-500"
                 title="Active medicines"
-                right={<span className="text-xs font-bold text-slate-500">{meds.length}</span>}
+                right={<span className="text-sm font-semibold text-slate-500">{meds.length}</span>}
               >
                 {meds.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {meds.map((med) => (
-                      <div key={med._id} className="p-3 rounded-xl border border-slate-200 bg-[#FBFDFD] space-y-1">
+                      <div key={med._id} className="p-3 rounded-xl border border-slate-200 bg-canvas space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <strong className="text-xs font-bold text-slate-900">{med.medicineName}</strong>
-                          <span className="px-2 py-0.5 rounded-md bg-[#E8F8F3] text-[#008985] text-[10px] font-bold font-mono shrink-0">
+                          <strong className="text-sm font-semibold text-slate-900">{med.medicineName}</strong>
+                          <span className="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-600 text-xs font-semibold tabular-nums shrink-0">
                             {med.dosage}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-slate-500">
                           {med.frequency}
                           {med.timingSlots?.length ? ` • ${med.timingSlots.map((t) => t.slot).join(', ')}` : ''}
                           {med.foodRelation ? ` • ${med.foodRelation}` : ''}
                         </p>
-                        {med.purpose && <p className="text-[10px] text-slate-400">For: {med.purpose}</p>}
+                        {med.purpose && <p className="text-xs text-slate-500">For: {med.purpose}</p>}
                       </div>
                     ))}
                   </div>
@@ -475,10 +475,10 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                     {allergies.map((a) => (
                       <div key={a._id} className="p-3 rounded-xl border border-slate-200 bg-white space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <strong className="text-xs font-bold text-slate-900">{a.title}</strong>
+                          <strong className="text-sm font-semibold text-slate-900">{a.title}</strong>
                           <div className="flex items-center gap-1">
                             <span
-                              className={`px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider border ${
+                              className={`px-2 py-0.5 rounded-lg text-xs font-bold border ${
                                 SEVERITY_BADGE[a.severity] || SEVERITY_BADGE.Low
                               }`}
                             >
@@ -487,7 +487,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                             <DeleteBtn onClick={() => deleteRecord(a, a.title)} />
                           </div>
                         </div>
-                        {a.notes && <p className="text-[11px] text-slate-600 leading-relaxed">{a.notes}</p>}
+                        {a.notes && <p className="text-xs text-slate-600 leading-relaxed">{a.notes}</p>}
                       </div>
                     ))}
                   </div>
@@ -499,13 +499,13 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
               {/* Conditions & vitals */}
               <Section
                 icon={Activity}
-                iconClass="text-[#028090]"
+                iconClass="text-brand-600"
                 title="Conditions & latest vitals"
                 right={
                   <button
                     type="button"
                     onClick={() => startAdding('vital')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer print:hidden"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer print:hidden"
                   >
                     <Plus className="w-3 h-3" />
                     <span>Vitals</span>
@@ -519,16 +519,16 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                 {conditions.length > 0 ? (
                   <div className="space-y-2">
                     {conditions.map((c) => (
-                      <div key={c._id} className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 text-xs">
+                      <div key={c._id} className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 text-sm">
                         <div className="flex items-center justify-between gap-2">
-                          <strong className="text-slate-900 font-bold block">{c.title}</strong>
+                          <strong className="text-slate-900 font-semibold block">{c.title}</strong>
                           <DeleteBtn onClick={() => deleteRecord(c, c.title)} />
                         </div>
-                        <span className="text-slate-500 text-[11px]">
+                        <span className="text-slate-500 text-xs">
                           {c.diagnosedDate ? `Diagnosed ${fmtDate(c.diagnosedDate)}` : ''}
                           {c.isOngoing === false ? ' • Resolved' : ''}
                         </span>
-                        {c.notes && <p className="text-[11px] text-slate-600 mt-0.5">{c.notes}</p>}
+                        {c.notes && <p className="text-xs text-slate-600 mt-0.5">{c.notes}</p>}
                       </div>
                     ))}
                   </div>
@@ -536,40 +536,40 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                   <Empty>No chronic conditions recorded.</Empty>
                 )}
                 {latestVital ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm pt-1">
                     {latestVital.systolicBP && latestVital.diastolicBP && (
                       <div className="p-2.5 rounded-lg bg-slate-50">
-                        <span className="text-slate-400 block text-[10px]">Blood pressure</span>
+                        <span className="text-slate-500 block text-xs">Blood pressure</span>
                         <strong>{latestVital.systolicBP}/{latestVital.diastolicBP} mmHg</strong>
                       </div>
                     )}
                     {latestVital.sugarLevel && (
                       <div className="p-2.5 rounded-lg bg-slate-50">
-                        <span className="text-slate-400 block text-[10px]">Blood sugar</span>
+                        <span className="text-slate-500 block text-xs">Blood sugar</span>
                         <strong>{latestVital.sugarLevel} mg/dL</strong>
                       </div>
                     )}
                     {latestVital.pulseRate && (
                       <div className="p-2.5 rounded-lg bg-slate-50">
-                        <span className="text-slate-400 block text-[10px]">Pulse</span>
+                        <span className="text-slate-500 block text-xs">Pulse</span>
                         <strong>{latestVital.pulseRate} bpm</strong>
                       </div>
                     )}
                     {latestVital.spO2 && (
                       <div className="p-2.5 rounded-lg bg-slate-50">
-                        <span className="text-slate-400 block text-[10px]">SpO2</span>
+                        <span className="text-slate-500 block text-xs">SpO2</span>
                         <strong>{latestVital.spO2}%</strong>
                       </div>
                     )}
                     {latestVital.weightKg && (
                       <div className="p-2.5 rounded-lg bg-slate-50">
-                        <span className="text-slate-400 block text-[10px]">Weight</span>
+                        <span className="text-slate-500 block text-xs">Weight</span>
                         <strong>{latestVital.weightKg} kg</strong>
                       </div>
                     )}
                     <div className="p-2.5 rounded-lg bg-slate-50 flex items-start justify-between gap-1">
                       <div>
-                        <span className="text-slate-400 block text-[10px]">Recorded</span>
+                        <span className="text-slate-500 block text-xs">Recorded</span>
                         <strong>{fmtDate(vitals[0].createdAt)}</strong>
                       </div>
                       <DeleteBtn onClick={() => deleteRecord(vitals[0], 'this vitals reading')} />
@@ -581,22 +581,22 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
               </Section>
 
               {/* History */}
-              <Section icon={History} iconClass="text-[#013A40]" title="Surgeries & past treatments" onAdd={() => startAdding('surgery')}>
+              <Section icon={History} iconClass="text-brand-900" title="Surgeries & past treatments" onAdd={() => startAdding('surgery')}>
                 {formFor('surgery')}
                 {surgeries.length > 0 ? (
                   <div className="space-y-2">
                     {surgeries.map((sx) => (
                       <div
                         key={sx._id}
-                        className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 text-xs flex items-center justify-between gap-2"
+                        className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 text-sm flex items-center justify-between gap-2"
                       >
                         <div>
-                          <strong className="text-slate-900 font-bold block">{sx.title}</strong>
-                          {sx.notes && <span className="text-slate-500 text-[11px]">{sx.notes}</span>}
+                          <strong className="text-slate-900 font-semibold block">{sx.title}</strong>
+                          {sx.notes && <span className="text-slate-500 text-xs">{sx.notes}</span>}
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           {sx.diagnosedDate && (
-                            <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-[10px] font-bold font-mono">
+                            <span className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-semibold tabular-nums">
                               {new Date(sx.diagnosedDate).getFullYear()}
                             </span>
                           )}
@@ -613,19 +613,19 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
               {/* Recent documents */}
               <Section
                 icon={FileText}
-                iconClass="text-[#008985]"
+                iconClass="text-brand-600"
                 title="Recent documents"
-                right={<span className="text-xs font-bold text-slate-500">{docs.length}</span>}
+                right={<span className="text-sm font-semibold text-slate-500">{docs.length}</span>}
               >
                 {docs.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {docs.map((d) => (
-                      <div key={d._id} className="p-2.5 rounded-lg border border-slate-200/80 text-xs">
-                        <span className="text-[9px] font-bold uppercase text-[#008985] block">{d.category}</span>
-                        <strong className="text-slate-800 text-[11px] block truncate" title={d.title}>
+                      <div key={d._id} className="p-2.5 rounded-lg border border-slate-200/80 text-sm">
+                        <span className="text-xs font-semibold text-brand-600 block">{d.category}</span>
+                        <strong className="text-slate-800 text-xs block truncate" title={d.title}>
                           {d.title}
                         </strong>
-                        <span className="text-[10px] text-slate-400">{fmtDate(d.recordDate)}</span>
+                        <span className="text-xs text-slate-500">{fmtDate(d.recordDate)}</span>
                       </div>
                     ))}
                   </div>
@@ -642,27 +642,27 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
           {m.emergencyCode && m.isEmergencyEnabled !== false ? (
             <button
               onClick={handleOpenEmergency}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold border border-rose-200 transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <QrCode className="w-4 h-4 text-rose-600" />
-              <span>Open Emergency Profile</span>
+              <span>Open emergency profile</span>
             </button>
           ) : (
-            <span className="text-[11px] text-slate-400">Public emergency profile is turned off for this member.</span>
+            <span className="text-xs text-slate-500">Public emergency profile is turned off for this member.</span>
           )}
           <div className="flex items-center gap-2.5 w-full sm:w-auto">
             {onSelectDashboardMember && (
               <button
                 onClick={handleSwitchToDashboard}
-                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#00A896] hover:bg-[#008985] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <User className="w-3.5 h-3.5" />
-                <span>Track in Dashboard</span>
+                <span>Track in dashboard</span>
               </button>
             )}
             <button
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors cursor-pointer"
             >
               Close
             </button>

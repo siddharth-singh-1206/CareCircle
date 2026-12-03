@@ -14,7 +14,7 @@ import {
   Stethoscope
 } from 'lucide-react';
 
-export default function Sidebar() {
+export default function Sidebar({ open = false, onClose }) {
   const { user, members, logout } = useAuth();
   const navigate = useNavigate();
   const isDoctor = user?.role === 'doctor';
@@ -45,6 +45,18 @@ export default function Sidebar() {
     };
   }, [user, isDoctor, location.pathname]);
 
+  // The mobile drawer closes after navigating, and on Escape.
+  useEffect(() => {
+    onClose?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => e.key === 'Escape' && onClose?.();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -71,7 +83,7 @@ export default function Sidebar() {
   const familyNavItems = [
     { name: 'Dashboard', to: '/', icon: LayoutDashboard },
     {
-      name: 'Family Members',
+      name: 'Family members',
       to: '/members',
       icon: Users,
       badge: members && members.length > 0 ? String(members.length) : '',
@@ -84,13 +96,13 @@ export default function Sidebar() {
     },
     { name: 'Documents', to: '/documents', icon: Folder },
     {
-      name: 'Doctor Sharing',
+      name: 'Doctor sharing',
       to: '/doctor-sharing',
       icon: Share2,
       badge: shareCount > 0 ? String(shareCount) : '',
     },
     {
-      name: 'Find Doctors',
+      name: 'Find doctors',
       to: '/doctors',
       icon: Stethoscope,
     },
@@ -98,7 +110,7 @@ export default function Sidebar() {
 
   const doctorNavItems = [
     {
-      name: 'Patient Requests',
+      name: 'Patient requests',
       to: '/doctor',
       icon: HeartPulse,
       badge: shareCount > 0 ? `${shareCount} new` : '',
@@ -122,22 +134,25 @@ export default function Sidebar() {
     : 'Family account';
 
   return (
-    <aside className="w-60 bg-[#013A40] text-white h-screen sticky top-0 flex flex-col justify-between select-none z-30 shrink-0">
-      
-      {/* Top Section: Brand & Nav */}
+    <>
+    {open && <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={onClose} aria-hidden="true" />}
+    <aside
+      className={`w-64 lg:w-60 bg-brand-900 text-white h-screen fixed inset-y-0 left-0 z-50 lg:sticky lg:top-0 lg:z-30 flex flex-col justify-between select-none shrink-0 overflow-y-auto transition-transform duration-200 lg:translate-x-0 ${
+        open ? 'translate-x-0' : '-translate-x-full'
+      }`}
+    >
       <div className="flex flex-col">
-        
-        {/* Brand Header matching screenshot */}
-        <div className="h-18 flex items-center gap-3 px-5 border-b border-[#024D55]/50">
-          <div className="w-9 h-9 rounded-xl bg-[#00A896] text-white flex items-center justify-center font-bold shadow-xs">
+
+        <div className="h-18 flex items-center gap-3 px-5 border-b border-brand-800/50">
+          <div className="w-9 h-9 rounded-xl bg-brand-500 text-white flex items-center justify-center font-semibold">
             <HeartPulse className="w-5 h-5 text-white" />
           </div>
           <div>
-            <span className="font-extrabold text-lg tracking-tight text-white block leading-tight">
+            <span className="font-bold text-xl tracking-tight text-white block leading-tight">
               CareCircle
             </span>
-            <span className="block text-[9px] tracking-widest uppercase font-bold text-[#78B9B5] mt-0.5">
-              {isDoctor ? 'DOCTOR CLINICAL' : 'FAMILY HEALTH'}
+            <span className="block text-xs font-semibold text-brand-300 mt-0.5">
+              {isDoctor ? 'For doctors' : 'Family health'}
             </span>
           </div>
         </div>
@@ -151,10 +166,10 @@ export default function Sidebar() {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                  `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                     isActive
-                      ? 'bg-[#008985] text-white shadow-xs font-bold'
-                      : 'text-[#94BDBB] hover:text-white hover:bg-[#024D55]/60'
+                      ? 'bg-brand-600 text-white font-semibold'
+                      : 'text-brand-200 hover:text-white hover:bg-brand-800/60'
                   }`
                 }
               >
@@ -163,7 +178,7 @@ export default function Sidebar() {
                   <span>{item.name}</span>
                 </div>
                 {item.badge && (
-                  <span className="bg-[#00B4A6] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                  <span className="bg-brand-100 text-brand-900 text-xs font-semibold px-2 py-0.5 rounded-full">
                     {item.badge}
                   </span>
                 )}
@@ -180,14 +195,14 @@ export default function Sidebar() {
         {!isDoctor ? (
           <Link
             to={emergencyReady ? `/emergency/${primaryMember.emergencyCode}` : '/members'}
-            className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#DE3B3B] hover:bg-[#C93030] text-white text-xs font-bold transition-all shadow-xs"
+            className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-all"
           >
             <div className="flex items-center gap-2">
               <Siren className="w-4 h-4 text-white" />
-              <span className="font-bold text-white tracking-wide">Emergency</span>
+              <span className="font-semibold text-white">Emergency</span>
             </div>
-            <span className="bg-white/95 text-[#DE3B3B] text-[9px] font-black uppercase px-2 py-0.5 rounded-md shadow-xs">
-              {emergencyReady ? 'READY' : 'SET UP'}
+            <span className="bg-white/95 text-red-600 text-xs font-bold px-2 py-0.5 rounded-lg">
+              {emergencyReady ? 'Ready' : 'Set up'}
             </span>
           </Link>
         ) : null}
@@ -195,14 +210,14 @@ export default function Sidebar() {
         {/* User Profile Strip */}
         <div className="flex items-center justify-between pt-1 px-1">
           <div className="flex items-center gap-2.5 truncate">
-            <div className="w-8 h-8 rounded-full bg-[#00A896] text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">
+            <div className="w-8 h-8 rounded-full bg-brand-600 text-white font-semibold flex items-center justify-center text-sm shrink-0">
               {initials || '?'}
             </div>
             <div className="truncate">
-              <div className="text-xs font-bold text-white truncate leading-tight">
+              <div className="text-sm font-semibold text-white truncate leading-tight">
                 {userName}
               </div>
-              <div className="text-[10px] text-[#86BCB9] truncate font-medium">
+              <div className="text-xs text-brand-200 truncate font-medium">
                 {subtitle}
               </div>
             </div>
@@ -219,8 +234,8 @@ export default function Sidebar() {
                 navigate('/login');
               }
             }}
-            title={user ? 'Sign Out' : 'Sign In'}
-            className="p-1.5 rounded-lg text-[#86BCB9] hover:text-white hover:bg-[#024D55] transition-colors cursor-pointer"
+            title={user ? 'Sign out' : 'Sign in'}
+            className="p-1.5 rounded-lg text-brand-200 hover:text-white hover:bg-brand-800 transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -229,5 +244,6 @@ export default function Sidebar() {
       </div>
 
     </aside>
+    </>
   );
 }

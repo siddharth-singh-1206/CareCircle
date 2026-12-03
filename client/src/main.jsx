@@ -17,13 +17,13 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#EDF5F4] p-6 text-slate-800">
-          <div className="bg-white rounded-3xl p-8 max-w-lg w-full shadow-lg border border-slate-100 text-center space-y-4">
+        <div className="min-h-screen flex items-center justify-center bg-canvas p-6 text-slate-800">
+          <div className="bg-white rounded-2xl p-8 max-w-lg w-full shadow-pop border border-slate-100 text-center space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
               ⚠️
             </div>
-            <h2 className="text-xl font-black text-slate-900">Something went wrong</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="text-xl font-bold text-slate-900">Something went wrong</h2>
+            <p className="text-sm text-slate-500">
               {this.state.error?.message || 'This page could not be shown.'}
             </p>
             <div className="pt-2 flex justify-center gap-3">
@@ -31,7 +31,7 @@ class ErrorBoundary extends React.Component {
                 onClick={() => {
                   window.location.reload();
                 }}
-                className="px-4 py-2 bg-[#013A40] text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
+                className="px-4 py-2 bg-brand-900 text-white text-sm font-semibold rounded-xl cursor-pointer"
               >
                 Reload
               </button>

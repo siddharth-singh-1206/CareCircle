@@ -35,7 +35,7 @@ const TABS = [
 ];
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all';
+  'w-full px-3.5 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all';
 
 export default function DoctorDashboard() {
   const { user } = useAuth();
@@ -114,12 +114,11 @@ export default function DoctorDashboard() {
   };
 
   return (
-    <div className="p-6 sm:p-8 max-w-5xl mx-auto space-y-6 bg-[#EDF5F4] min-h-screen">
+    <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#008985]">Doctor dashboard</span>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900">{user?.name || 'Doctor'}</h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{user?.name || 'Doctor'}</h1>
+          <p className="text-base text-slate-600 mt-1">
             {[user?.specialization, user?.hospital].filter(Boolean).join(' • ') || 'Patient requests shared with you by families.'}
           </p>
         </div>
@@ -128,7 +127,7 @@ export default function DoctorDashboard() {
             setLoading(true);
             load();
           }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold shadow-sm cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold cursor-pointer border border-line"
         >
           <RefreshCw className="w-4 h-4" /> Refresh
         </button>
@@ -136,7 +135,7 @@ export default function DoctorDashboard() {
 
       {notice && (
         <div
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm ${
+          className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 ${
             notice.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'
           }`}
         >
@@ -144,15 +143,15 @@ export default function DoctorDashboard() {
           <span>{notice.text}</span>
         </div>
       )}
-      {loadError && <div className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
+      {loadError && <div className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
 
       <div className="flex gap-2">
         {TABS.map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-              tab === key ? 'bg-[#013A40] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+            className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer ${
+              tab === key ? 'bg-brand-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
             }`}
           >
             {label} ({counts[key]})
@@ -161,9 +160,9 @@ export default function DoctorDashboard() {
       </div>
 
       {loading ? (
-        <p className="text-xs text-slate-400">Loading…</p>
+        <p className="text-sm text-slate-500">Loading…</p>
       ) : visible.length === 0 ? (
-        <div className="bg-white rounded-3xl p-8 text-center text-xs text-slate-500 shadow-sm">
+        <div className="bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border border-line">
           <Stethoscope className="w-8 h-8 text-slate-300 mx-auto mb-2" />
           {tab === 'pending' ? 'No new requests.' : tab === 'active' ? 'No active patients.' : 'Nothing declined.'}
         </div>
@@ -174,42 +173,42 @@ export default function DoctorDashboard() {
             const age = ageOf(m.dateOfBirth);
             const expired = isExpired(r);
             return (
-              <div key={r._id} className="bg-white rounded-3xl p-5 shadow-sm space-y-3">
+              <div key={r._id} className="bg-white rounded-2xl p-5 space-y-3 border border-line">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-sm font-bold text-slate-900">{m.fullName || 'Patient'}</h3>
-                      <span className="text-[11px] text-slate-500">
+                      <h3 className="text-base font-semibold text-slate-900">{m.fullName || 'Patient'}</h3>
+                      <span className="text-xs text-slate-500">
                         {[age !== null ? `${age} yrs` : null, m.gender, m.bloodGroup && m.bloodGroup !== 'Unknown' ? m.bloodGroup : null]
                           .filter(Boolean)
                           .join(' • ')}
                       </span>
-                      {r.urgency === 'urgent' && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Urgent</span>}
-                      {r.urgency === 'follow_up' && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">Follow-up</span>}
-                      {expired && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Expired</span>}
+                      {r.urgency === 'urgent' && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Urgent</span>}
+                      {r.urgency === 'follow_up' && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800">Follow-up</span>}
+                      {expired && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">Expired</span>}
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                    <p className="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-1">
                       <span>Shared by {r.grantedBy?.name || 'family'}</span>
                       {r.grantedBy?.phone && (
-                        <a href={`tel:${r.grantedBy.phone}`} className="flex items-center gap-1 text-[#008985] font-semibold">
+                        <a href={`tel:${r.grantedBy.phone}`} className="flex items-center gap-1 text-brand-600 font-semibold">
                           <Phone className="w-3 h-3" /> {r.grantedBy.phone}
                         </a>
                       )}
                       {r.grantedBy?.email && (
-                        <a href={`mailto:${r.grantedBy.email}`} className="flex items-center gap-1 text-[#008985] font-semibold">
+                        <a href={`mailto:${r.grantedBy.email}`} className="flex items-center gap-1 text-brand-600 font-semibold">
                           <Mail className="w-3 h-3" /> {r.grantedBy.email}
                         </a>
                       )}
                     </p>
                   </div>
-                  <div className="text-[11px] text-slate-500 flex items-center gap-1 shrink-0">
+                  <div className="text-xs text-slate-500 flex items-center gap-1 shrink-0">
                     <Clock className="w-3.5 h-3.5" />
                     {r.status === 'rejected' ? `Received ${fmtDateTime(r.createdAt)}` : `${expired ? 'Expired' : 'Access until'} ${fmtDateTime(r.expiresAt)}`}
                   </div>
                 </div>
 
                 {r.chiefComplaint && (
-                  <p className="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl">
+                  <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-xl">
                     <strong>Reason: </strong>
                     {r.chiefComplaint}
                   </p>
@@ -219,17 +218,17 @@ export default function DoctorDashboard() {
                   {(r.permittedCategories || [])
                     .filter((c) => c !== 'overview')
                     .map((c) => (
-                      <span key={c} className="px-2 py-0.5 rounded-md bg-[#E6F7F3] text-[#008985] text-[10px] font-bold">
+                      <span key={c} className="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-600 text-xs font-semibold">
                         {CATEGORY_LABELS[c] || c}
                       </span>
                     ))}
                 </div>
                 {r.permittedDocuments?.length > 0 && (
-                  <p className="text-[11px] text-slate-500">Documents: {r.permittedDocuments.map((d) => d.title).join(', ')}</p>
+                  <p className="text-xs text-slate-500">Documents: {r.permittedDocuments.map((d) => d.title).join(', ')}</p>
                 )}
 
                 {r.status === 'rejected' && (
-                  <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl">
+                  <p className="text-sm text-slate-600 bg-slate-50 p-3 rounded-xl">
                     You declined: {r.rejectionReason || '—'}
                     {r.referralDoctor ? ` • Referred to ${r.referralDoctor}` : ''}
                   </p>
@@ -237,13 +236,13 @@ export default function DoctorDashboard() {
 
                 {r.status === 'active' && r.doctorNotes?.length > 0 && (
                   <div className="space-y-2">
-                    <span className="text-[11px] font-bold uppercase text-slate-500">Your notes</span>
+                    <span className="text-xs font-semibold text-slate-500">Your notes</span>
                     {r.doctorNotes
                       .slice()
                       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
                       .map((n) => (
-                        <div key={n._id} className="p-3 rounded-xl border border-[#D5EFEA] bg-[#F0FAF9] text-xs">
-                          <div className="text-[10px] text-slate-500 mb-1">{fmtDateTime(n.createdAt)}</div>
+                        <div key={n._id} className="p-3 rounded-xl border border-brand-100 bg-brand-50 text-sm">
+                          <div className="text-xs text-slate-500 mb-1">{fmtDateTime(n.createdAt)}</div>
                           <p className="text-slate-700 whitespace-pre-line">{n.comment}</p>
                         </div>
                       ))}
@@ -256,7 +255,7 @@ export default function DoctorDashboard() {
                       <button
                         disabled={busy === r._id}
                         onClick={() => respond(r, 'accept')}
-                        className="px-3 py-1.5 rounded-lg bg-[#013A40] hover:bg-[#024D55] disabled:opacity-60 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" /> Accept
                       </button>
@@ -267,7 +266,7 @@ export default function DoctorDashboard() {
                           setDeclineReason('');
                           setReferral('');
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                       >
                         <XCircle className="w-3.5 h-3.5" /> Decline
                       </button>
@@ -278,7 +277,7 @@ export default function DoctorDashboard() {
                       href={`/doctor-access/${r.accessToken}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3 py-1.5 rounded-lg bg-[#013A40] hover:bg-[#024D55] text-white text-[11px] font-bold flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 text-white text-xs font-semibold flex items-center gap-1"
                     >
                       <ExternalLink className="w-3.5 h-3.5" /> Open health record
                     </a>
@@ -298,7 +297,7 @@ export default function DoctorDashboard() {
                     <button
                       disabled={busy === r._id || !(noteDrafts[r._id] || '').trim()}
                       onClick={() => addNote(r)}
-                      className="px-3 rounded-xl bg-[#00A896] hover:bg-[#008985] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                      className="px-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-sm font-semibold flex items-center gap-1 cursor-pointer shrink-0"
                     >
                       <Send className="w-3.5 h-3.5" /> Send
                     </button>
@@ -317,12 +316,12 @@ export default function DoctorDashboard() {
               e.preventDefault();
               respond(declining, 'reject', { rejectionReason: declineReason.trim(), referralDoctor: referral.trim() });
             }}
-            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4"
+            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-pop space-y-4"
           >
-            <h2 className="text-lg font-bold text-slate-900">Decline request</h2>
-            <p className="text-xs text-slate-500">The family will see your reason so they can find the right doctor.</p>
+            <h2 className="text-xl font-semibold text-slate-900">Decline request</h2>
+            <p className="text-sm text-slate-500">The family will see your reason so they can find the right doctor.</p>
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Reason</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Reason</label>
               <textarea
                 required
                 rows={3}
@@ -334,21 +333,21 @@ export default function DoctorDashboard() {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Suggest another doctor (optional)</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Suggest another doctor (optional)</label>
               <input maxLength={200} className={inputCls} value={referral} onChange={(e) => setReferral(e.target.value)} />
             </div>
             <div className="flex justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setDeclining(null)}
-                className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 rounded-xl cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800 rounded-xl cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busy === declining._id}
-                className="px-5 py-2.5 text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white rounded-xl cursor-pointer"
+                className="px-5 py-2.5 text-sm font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white rounded-xl cursor-pointer"
               >
                 Decline
               </button>

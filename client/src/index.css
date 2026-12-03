@@ -3,26 +3,66 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
   body {
-    background-color: #F7FAF9;
-    color: #0F172A;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    -webkit-font-smoothing: antialiased;
+    @apply bg-canvas text-slate-900 font-sans text-base antialiased;
+    font-feature-settings: 'tnum' 0;
+  }
+  /* Times, doses and counts line up in lists. */
+  time,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  /* One visible focus style for keyboard users, everywhere. */
+  :focus-visible {
+    outline: 2px solid theme('colors.brand.600');
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline-offset: 0;
+  }
+  ::selection {
+    background: theme('colors.brand.100');
   }
 }
 
-/* Custom Soft Teal Scrollbar */
+/* Quiet scrollbar in the brand tint. */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #F7FAF9;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #BCEBE4;
+  background: theme('colors.line');
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #00A896;
+  background: theme('colors.brand.300');
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  aside,
+  header {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
 }

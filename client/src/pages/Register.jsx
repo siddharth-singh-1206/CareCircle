@@ -65,25 +65,25 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-[#EDF5F4] flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6">
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl p-8 max-w-md w-full shadow-pop space-y-6">
         
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-[#013A40] text-white flex items-center justify-center mx-auto shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-brand-900 text-white flex items-center justify-center mx-auto">
             {role === 'doctor' ? (
-              <Stethoscope className="w-6 h-6 text-[#00A896]" />
+              <Stethoscope className="w-6 h-6 text-brand-500" />
             ) : (
-              <HeartHandshake className="w-6 h-6 text-[#00A896]" />
+              <HeartHandshake className="w-6 h-6 text-brand-500" />
             )}
           </div>
-          <h1 className="text-2xl font-black text-[#013A40] tracking-tight">
-            Register <span className="text-[#00A896]">CareCircle</span>
+          <h1 className="text-2xl font-bold text-brand-900 tracking-tight">
+            Create your account
           </h1>
-          <p className="text-xs text-slate-500 font-medium">
+          <p className="text-sm text-slate-600">
             {role === 'doctor'
-              ? 'Join as an authorized Healthcare Provider & Physician'
-              : 'Create a centralized health vault for your family'}
+              ? 'For doctors who receive records shared by families'
+              : "Keep your family's health records, medicines and emergency details together"}
           </p>
         </div>
 
@@ -95,14 +95,14 @@ export default function Register() {
               setRole('family');
               setError('');
             }}
-            className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+            className={`flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
               role === 'family'
-                ? 'bg-white text-[#013A40] shadow-sm'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-white text-brand-900 border border-line'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Users className="w-4 h-4 text-[#00A896]" />
-            <span>Family Account</span>
+            <Users className="w-4 h-4 text-brand-500" />
+            <span>Family account</span>
           </button>
           <button
             type="button"
@@ -110,19 +110,19 @@ export default function Register() {
               setRole('doctor');
               setError('');
             }}
-            className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+            className={`flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
               role === 'doctor'
-                ? 'bg-[#013A40] text-white shadow-sm'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-brand-900 text-white'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Stethoscope className="w-4 h-4 text-[#00A896]" />
-            <span>Doctor Profile</span>
+            <Stethoscope className="w-4 h-4 text-brand-500" />
+            <span>Doctor profile</span>
           </button>
         </div>
 
         {error && (
-          <div className="bg-rose-50 text-rose-700 p-3.5 rounded-xl flex items-center gap-2 text-xs font-bold">
+          <div className="bg-rose-50 text-rose-700 p-3.5 rounded-xl flex items-center gap-2 text-sm font-semibold">
             <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
             {error}
           </div>
@@ -131,14 +131,14 @@ export default function Register() {
         <form onSubmit={handleRegister} className="space-y-4">
           {/* Name Field */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              {role === 'doctor' ? 'Doctor Full Name & Title' : 'Your Full Name (Primary Caregiver)'}
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              {role === 'doctor' ? 'Full name and title' : 'Your full name'}
             </label>
             <input
               type="text"
               required
               placeholder={role === 'doctor' ? 'e.g. Dr. Arvind Mehta, MD' : 'e.g. Siddharth Sharma'}
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all font-medium"
+              className="w-full px-4 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all font-medium"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             />
@@ -148,12 +148,12 @@ export default function Register() {
           {role === 'doctor' ? (
             <>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                   Clinical Specialty / Department
                 </label>
                 <select
                   required
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all font-medium"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all font-medium"
                   value={formData.specialization}
                   onChange={(e) => setFormData({ ...formData, specialization: e.target.value })}
                 >
@@ -167,27 +167,27 @@ export default function Register() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Hospital / Clinic & City
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Hospital or clinic, and city
                   </label>
                   <input
                     type="text"
                     required
                     placeholder="Apollo Hospital, Mathura"
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all font-medium"
+                    className="w-full px-4 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all font-medium"
                     value={formData.hospital}
                     onChange={(e) => setFormData({ ...formData, hospital: e.target.value })}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                     Medical License / Reg No.
                   </label>
                   <input
                     type="text"
                     required
                     placeholder="MCI-CARD-99214"
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all font-medium"
+                    className="w-full px-4 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all font-medium"
                     value={formData.registrationNumber}
                     onChange={(e) => setFormData({ ...formData, registrationNumber: e.target.value })}
                   />
@@ -198,23 +198,23 @@ export default function Register() {
             /* FAMILY-SPECIFIC FIELDS */
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Family Group Name
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Family name
                 </label>
                 <input
                   type="text"
                   placeholder="Sharma Family"
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all font-medium"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all font-medium"
                   value={formData.familyName}
                   onChange={(e) => setFormData({ ...formData, familyName: e.target.value })}
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Your Blood Group
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Your blood group
                 </label>
                 <select
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all font-semibold"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all font-semibold"
                   value={formData.bloodGroup}
                   onChange={(e) => setFormData({ ...formData, bloodGroup: e.target.value })}
                 >
@@ -234,29 +234,29 @@ export default function Register() {
 
           {/* Email & Password */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              {role === 'doctor' ? 'Doctor Work Email' : 'Family Account Email'}
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              {role === 'doctor' ? 'Doctor work email' : 'Family account email'}
             </label>
             <input
               type="email"
               required
               placeholder={role === 'doctor' ? 'doctor@hospital.com' : 'siddharth@gmail.com'}
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all font-medium"
+              className="w-full px-4 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all font-medium"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Secure Password (min. 6 characters)
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              Password (at least 6 characters)
             </label>
             <input
               type="password"
               required
               minLength={6}
               placeholder="••••••••"
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all font-medium"
+              className="w-full px-4 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all font-medium"
               value={formData.password}
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
             />
@@ -265,21 +265,21 @@ export default function Register() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-[#013A40] hover:bg-[#024D55] text-white rounded-xl font-bold text-xs shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 bg-brand-900 hover:bg-brand-800 text-white rounded-xl font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
-            <UserPlus className="w-4 h-4 text-[#00A896]" />
+            <UserPlus className="w-4 h-4 text-brand-500" />
             {loading
               ? 'Creating Profile...'
               : role === 'doctor'
-              ? 'Register Doctor Profile & Access EMR'
-              : 'Create Family Account'}
+              ? 'Create doctor account'
+              : 'Create family account'}
           </button>
         </form>
 
-        <div className="text-center text-xs text-slate-500 border-t border-slate-100 pt-4">
+        <div className="text-center text-sm text-slate-500 border-t border-slate-100 pt-4">
           Already registered on CareCircle?{' '}
-          <Link to="/login" className="text-teal-600 font-bold hover:underline">
-            Sign In Here
+          <Link to="/login" className="text-brand-600 font-semibold hover:underline">
+            Sign in
           </Link>
         </div>
 

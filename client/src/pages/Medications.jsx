@@ -45,8 +45,8 @@ const EMPTY_FORM = {
 };
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all';
-const labelCls = 'block text-[11px] font-bold text-slate-700 uppercase mb-1';
+  'w-full px-3.5 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all';
+const labelCls = 'block text-sm font-semibold text-slate-700 mb-1.5';
 
 export default function Medications() {
   const { members } = useAuth();
@@ -243,27 +243,26 @@ export default function Medications() {
   const hasMembers = members && members.length > 0;
 
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6 bg-[#EDF5F4] min-h-screen">
+    <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#008985]">Medicines</span>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Medication Tracker</h1>
-          <p className="text-xs text-slate-500 mt-1">Today's doses and every family member's medicines in one place.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Medicines</h1>
+          <p className="text-base text-slate-600 mt-1">Today's doses and every family member's medicines in one place.</p>
         </div>
         <button
           onClick={openAdd}
           disabled={!hasMembers}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#013A40] hover:bg-[#024D55] disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-900 hover:bg-brand-800 disabled:opacity-50 text-white rounded-xl text-sm font-semibold cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Medicine</span>
+          <span>Add medicine</span>
         </button>
       </div>
 
       {notice && (
         <div
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm ${
+          className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 ${
             notice.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'
           }`}
         >
@@ -271,12 +270,12 @@ export default function Medications() {
           <span>{notice.text}</span>
         </div>
       )}
-      {loadError && <div className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
+      {loadError && <div className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
 
       {/* Member filter */}
       {hasMembers && (
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[11px] font-bold uppercase text-slate-500 mr-1">Show:</span>
+          <span className="text-xs font-semibold text-slate-500 mr-1">Show:</span>
           {[{ _id: 'all', fullName: 'Everyone' }, ...members].map((m) => {
             const id = String(m._id);
             const count = id === 'all' ? meds.length : meds.filter((x) => String(x.memberId) === id).length;
@@ -284,8 +283,8 @@ export default function Medications() {
               <button
                 key={id}
                 onClick={() => setFilter(id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  filter === id ? 'bg-[#013A40] text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100'
+                className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+                  filter === id ? 'bg-brand-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 {m.fullName} <span className="opacity-70">({count})</span>
@@ -296,42 +295,42 @@ export default function Medications() {
       )}
 
       {!hasMembers && !loading && (
-        <div className="bg-white rounded-3xl p-8 text-center text-sm text-slate-500 shadow-sm">
+        <div className="bg-white rounded-2xl p-8 text-center text-base text-slate-500 border border-line">
           Add a family member first, then you can add their medicines.
         </div>
       )}
 
       {/* Today's doses */}
       {hasMembers && (
-        <section className="bg-white rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+        <section className="bg-white rounded-2xl p-5 sm:p-6 space-y-4 border border-line">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Today's doses</h2>
-              <p className="text-[11px] text-slate-500">
+              <h2 className="text-base font-semibold text-slate-900">Today's doses</h2>
+              <p className="text-xs text-slate-500">
                 {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
               </p>
             </div>
             {visibleSchedule.length > 0 && (
-              <span className="px-3 py-1 rounded-full bg-[#E6F7F3] text-[#008985] text-xs font-bold">
+              <span className="px-3 py-1 rounded-full bg-brand-50 text-brand-600 text-sm font-semibold">
                 {takenCount} / {visibleSchedule.length} taken
               </span>
             )}
           </div>
 
           {loading ? (
-            <p className="text-xs text-slate-400">Loading…</p>
+            <p className="text-sm text-slate-500">Loading…</p>
           ) : visibleSchedule.length === 0 ? (
-            <p className="text-xs text-slate-500 italic">No scheduled doses today.</p>
+            <p className="text-sm text-slate-500 italic">No scheduled doses today.</p>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
               {SLOTS.map((slot) => {
                 const doses = visibleSchedule.filter((d) => d.slot === slot);
                 if (doses.length === 0) return null;
                 const Icon = SLOT_ICON[slot];
                 return (
                   <div key={slot} className="space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                      <Icon className="w-4 h-4 text-[#008985]" />
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+                      <Icon className="w-4 h-4 text-brand-600" />
                       <span>{slot}</span>
                     </div>
                     {doses.map((d) => {
@@ -340,7 +339,7 @@ export default function Medications() {
                       return (
                         <div
                           key={key}
-                          className={`p-3 rounded-2xl border text-xs space-y-2 ${
+                          className={`p-3 rounded-2xl border text-sm space-y-2 ${
                             d.status === 'taken'
                               ? 'bg-emerald-50/70 border-emerald-200'
                               : d.status === 'missed'
@@ -351,9 +350,9 @@ export default function Medications() {
                           <div>
                             <div className="flex items-center justify-between gap-2">
                               <strong className="text-slate-900">{d.medicineName}</strong>
-                              {d.time && <span className="text-[10px] font-mono text-slate-500">{d.time}</span>}
+                              {d.time && <span className="text-xs tabular-nums text-slate-500">{d.time}</span>}
                             </div>
-                            <span className="text-[11px] text-slate-500">
+                            <span className="text-xs text-slate-500">
                               {d.dosage} • {d.member?.fullName}
                               {d.foodRelation && d.foodRelation !== 'Anytime' ? ` • ${d.foodRelation}` : ''}
                             </span>
@@ -363,14 +362,14 @@ export default function Medications() {
                               <button
                                 disabled={busy}
                                 onClick={() => logDose(d, 'taken')}
-                                className="py-1.5 rounded-lg bg-[#013A40] hover:bg-[#024D55] disabled:opacity-50 text-white text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                                className="py-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
                               >
                                 <Check className="w-3.5 h-3.5" /> Taken
                               </button>
                               <button
                                 disabled={busy}
                                 onClick={() => logDose(d, 'missed')}
-                                className="py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-50 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                                className="py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
                               >
                                 <X className="w-3.5 h-3.5" /> Missed
                               </button>
@@ -378,7 +377,7 @@ export default function Medications() {
                           ) : (
                             <div className="flex items-center justify-between">
                               <span
-                                className={`text-[11px] font-bold ${
+                                className={`text-xs font-semibold ${
                                   d.status === 'taken' ? 'text-emerald-700' : 'text-rose-700'
                                 }`}
                               >
@@ -393,7 +392,7 @@ export default function Medications() {
                               <button
                                 disabled={busy}
                                 onClick={() => logDose(d, d.status === 'taken' ? 'missed' : 'taken')}
-                                className="text-[10px] font-bold text-slate-500 hover:text-slate-900 underline cursor-pointer"
+                                className="text-xs font-semibold text-slate-500 hover:text-slate-900 underline cursor-pointer"
                               >
                                 {d.status === 'taken' ? 'Mark missed' : 'Mark taken'}
                               </button>
@@ -418,17 +417,17 @@ export default function Medications() {
           .map((member) => {
             const list = medsByMember[String(member._id)] || [];
             return (
-              <section key={member._id} className="bg-white rounded-3xl p-5 sm:p-6 shadow-sm space-y-3">
+              <section key={member._id} className="bg-white rounded-2xl p-5 sm:p-6 space-y-3 border border-line">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-bold text-slate-900">
-                    {member.fullName} <span className="text-slate-400 font-medium">• {member.relation}</span>
+                  <h2 className="text-base font-semibold text-slate-900">
+                    {member.fullName} <span className="text-slate-500 font-medium">• {member.relation}</span>
                   </h2>
-                  <span className="text-[11px] font-bold text-slate-500">
+                  <span className="text-xs font-semibold text-slate-500">
                     {list.filter((x) => x.isActive).length} active
                   </span>
                 </div>
                 {list.length === 0 ? (
-                  <p className="text-xs text-slate-500 italic">No medicines added.</p>
+                  <p className="text-sm text-slate-500 italic">No medicines added.</p>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {list.map((med) => {
@@ -438,21 +437,21 @@ export default function Medications() {
                         <div
                           key={med._id}
                           className={`p-4 rounded-2xl border space-y-2 ${
-                            med.isActive ? 'bg-[#FBFDFD] border-slate-200' : 'bg-slate-50 border-slate-200 opacity-70'
+                            med.isActive ? 'bg-canvas border-slate-200' : 'bg-slate-50 border-slate-200 opacity-70'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
-                                <Pill className="w-3.5 h-3.5 text-[#008985] shrink-0" />
-                                <strong className="text-sm text-slate-900 truncate">{med.medicineName}</strong>
+                                <Pill className="w-3.5 h-3.5 text-brand-600 shrink-0" />
+                                <strong className="text-base text-slate-900 leading-snug">{med.medicineName}</strong>
                               </div>
-                              <span className="text-[11px] text-slate-500">
+                              <span className="text-xs text-slate-500">
                                 {med.dosage} • {med.frequency}
                               </span>
                             </div>
                             {!med.isActive && (
-                              <span className="px-2 py-0.5 rounded-md bg-slate-200 text-slate-600 text-[10px] font-bold shrink-0">
+                              <span className="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-600 text-xs font-semibold shrink-0">
                                 Paused
                               </span>
                             )}
@@ -461,7 +460,7 @@ export default function Medications() {
                           {med.timingSlots?.length > 0 && (
                             <div className="flex flex-wrap gap-1">
                               {med.timingSlots.map((t) => (
-                                <span key={t.slot} className="px-2 py-0.5 rounded-md bg-[#E6F7F3] text-[#008985] text-[10px] font-bold">
+                                <span key={t.slot} className="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-600 text-xs font-semibold">
                                   {t.slot}
                                   {t.time ? ` ${t.time}` : ''}
                                 </span>
@@ -469,7 +468,7 @@ export default function Medications() {
                             </div>
                           )}
 
-                          <div className="text-[11px] text-slate-500 space-y-0.5">
+                          <div className="text-xs text-slate-500 space-y-0.5">
                             {med.foodRelation && med.foodRelation !== 'Anytime' && <div>{med.foodRelation}</div>}
                             {med.purpose && <div>For: {med.purpose}</div>}
                             {med.prescribedBy && <div>Prescribed by: {med.prescribedBy}</div>}
@@ -478,7 +477,7 @@ export default function Medications() {
 
                           {tracked && (
                             <div
-                              className={`text-[11px] font-bold flex items-center gap-1 ${
+                              className={`text-xs font-semibold flex items-center gap-1 ${
                                 low ? 'text-rose-700' : 'text-slate-600'
                               }`}
                             >
@@ -491,7 +490,7 @@ export default function Medications() {
                             <button
                               onClick={() => openEdit(med)}
                               title="Edit"
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-[#008985] hover:bg-slate-100 cursor-pointer"
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-slate-100 cursor-pointer"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -505,14 +504,14 @@ export default function Medications() {
                             <button
                               onClick={() => refill(med)}
                               title="Refill stock"
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-[#008985] hover:bg-slate-100 cursor-pointer"
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-slate-100 cursor-pointer"
                             >
                               <PackagePlus className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => remove(med)}
                               title="Delete"
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer ml-auto"
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer ml-auto"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -529,8 +528,8 @@ export default function Medications() {
       {/* Add / Edit modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
-            <h2 className="text-lg font-bold text-slate-900">{editing ? `Edit ${editing.medicineName}` : 'Add Medicine'}</h2>
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-7 shadow-pop max-h-[92vh] overflow-y-auto space-y-4">
+            <h2 className="text-xl font-semibold text-slate-900">{editing ? `Edit ${editing.medicineName}` : 'Add medicine'}</h2>
             <form onSubmit={submit} className="space-y-3.5">
               <div>
                 <label className={labelCls}>For</label>
@@ -601,17 +600,17 @@ export default function Medications() {
                         <div
                           key={slot}
                           className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${
-                            on ? 'border-[#008985] bg-[#E6F7F3]/50' : 'border-slate-200 bg-slate-50'
+                            on ? 'border-brand-600 bg-brand-50/50' : 'border-slate-200 bg-slate-50'
                           }`}
                         >
                           <input type="checkbox" checked={on} onChange={() => toggleSlot(slot)} id={`slot-${slot}`} />
-                          <label htmlFor={`slot-${slot}`} className="text-xs font-semibold text-slate-700 flex-1 cursor-pointer">
+                          <label htmlFor={`slot-${slot}`} className="text-sm font-semibold text-slate-700 flex-1 cursor-pointer">
                             {slot}
                           </label>
                           {on && (
                             <input
                               type="time"
-                              className="text-[11px] bg-transparent focus:outline-none"
+                              className="text-xs bg-transparent focus:outline-none"
                               value={form.slots[slot]}
                               onChange={(e) => setForm({ ...form, slots: { ...form.slots, [slot]: e.target.value } })}
                             />
@@ -621,7 +620,7 @@ export default function Medications() {
                     })}
                   </div>
                   {form.frequency === 'Weekly' && (
-                    <p className="text-[10px] text-slate-500 mt-1">Weekly medicines are due on the same weekday as the start date.</p>
+                    <p className="text-xs text-slate-500 mt-1">Weekly medicines are due on the same weekday as the start date.</p>
                   )}
                 </div>
               )}
@@ -671,22 +670,22 @@ export default function Medications() {
                 />
               </div>
 
-              {formError && <div className="px-3 py-2 rounded-xl bg-rose-50 text-rose-800 text-xs font-semibold">{formError}</div>}
+              {formError && <div className="px-3 py-2 rounded-xl bg-rose-50 text-rose-800 text-sm font-semibold">{formError}</div>}
 
               <div className="flex justify-end gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800 rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 text-xs font-bold bg-[#013A40] hover:bg-[#024D55] disabled:opacity-60 text-white rounded-xl shadow-sm cursor-pointer"
+                  className="px-5 py-2.5 text-sm font-semibold bg-brand-900 hover:bg-brand-800 disabled:opacity-60 text-white rounded-xl cursor-pointer"
                 >
-                  {saving ? 'Saving…' : editing ? 'Save Changes' : 'Add Medicine'}
+                  {saving ? 'Saving…' : editing ? 'Save changes' : 'Add medicine'}
                 </button>
               </div>
             </form>

@@ -33,8 +33,8 @@ const fmtDate = (d) => {
 };
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all';
-const labelCls = 'block text-[11px] font-bold text-slate-700 uppercase mb-1';
+  'w-full px-3.5 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all';
+const labelCls = 'block text-sm font-semibold text-slate-700 mb-1.5';
 
 // Fetch a document through the authenticated API and hand back a blob URL.
 export const fetchDocumentBlobUrl = async (docId) => {
@@ -198,26 +198,25 @@ export default function Documents() {
   const hasMembers = members && members.length > 0;
 
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6 bg-[#EDF5F4] min-h-screen">
+    <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#008985]">Documents</span>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900 flex items-center gap-2.5">Medical Document Vault</h1>
-          <p className="text-xs text-slate-500 mt-1">Prescriptions, lab reports and scans for each family member. Only your family can open them.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Documents</h1>
+          <p className="text-base text-slate-600 mt-1">Prescriptions, lab reports and scans for each family member. Only your family can open them.</p>
         </div>
         <button
           onClick={openUpload}
           disabled={!hasMembers}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#013A40] hover:bg-[#024D55] disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-900 hover:bg-brand-800 disabled:opacity-50 text-white rounded-xl text-sm font-semibold cursor-pointer"
         >
           <Upload className="w-4 h-4" />
-          <span>Upload Document</span>
+          <span>Upload document</span>
         </button>
       </div>
 
       {notice && (
         <div
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm ${
+          className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 ${
             notice.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'
           }`}
         >
@@ -225,10 +224,10 @@ export default function Documents() {
           <span>{notice.text}</span>
         </div>
       )}
-      {loadError && <div className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
+      {loadError && <div className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
 
       {!hasMembers && !loading && (
-        <div className="bg-white rounded-3xl p-8 text-center text-sm text-slate-500 shadow-sm">
+        <div className="bg-white rounded-2xl p-8 text-center text-base text-slate-500 border border-line">
           Add a family member first, then you can upload their documents.
         </div>
       )}
@@ -237,7 +236,7 @@ export default function Documents() {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Member list */}
           <aside className="space-y-2">
-            <span className="text-[11px] font-bold uppercase text-slate-500">Family member</span>
+            <span className="text-xs font-semibold text-slate-500">Family member</span>
             {[{ _id: 'all', fullName: 'Everyone', relation: 'All documents' }, ...members].map((m) => {
               const id = String(m._id);
               const count = id === 'all' ? docs.length : docs.filter((d) => memberOf(d) === id).length;
@@ -247,15 +246,15 @@ export default function Documents() {
                   key={id}
                   onClick={() => setMemberFilter(id)}
                   className={`w-full p-3 rounded-2xl text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${
-                    active ? 'bg-[#013A40] text-white shadow-md' : 'bg-white hover:bg-slate-50 text-slate-800 shadow-xs'
+                    active ? 'bg-brand-900 text-white' : 'bg-white hover:bg-slate-50 text-slate-800 border border-line'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold truncate">{m.fullName}</div>
-                    <div className={`text-[11px] ${active ? 'text-[#80CED7]' : 'text-slate-500'}`}>{m.relation}</div>
+                    <div className="text-sm font-semibold truncate">{m.fullName}</div>
+                    <div className={`text-xs ${active ? 'text-brand-300' : 'text-slate-500'}`}>{m.relation}</div>
                   </div>
                   <span
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${active ? 'bg-white/15' : 'bg-slate-100 text-slate-600'}`}
+                    className={`text-xs font-semibold px-2 py-0.5 rounded-lg ${active ? 'bg-white/15' : 'bg-slate-100 text-slate-600'}`}
                   >
                     {count}
                   </span>
@@ -265,7 +264,7 @@ export default function Documents() {
           </aside>
 
           {/* Documents */}
-          <section className="lg:col-span-3 bg-white rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+          <section className="lg:col-span-3 bg-white rounded-2xl p-5 sm:p-6 space-y-4 border border-line">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex items-center gap-1 flex-wrap">
                 {['All', ...DOC_CATEGORIES].map((c) => {
@@ -274,8 +273,8 @@ export default function Documents() {
                     <button
                       key={c}
                       onClick={() => setCategoryFilter(c)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
-                        categoryFilter === c ? 'bg-[#013A40] text-white' : 'text-slate-600 hover:bg-slate-100'
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                        categoryFilter === c ? 'bg-brand-900 text-white' : 'text-slate-600 hover:bg-slate-100'
                       }`}
                     >
                       {c} <span className="opacity-60">{count}</span>
@@ -284,9 +283,9 @@ export default function Documents() {
                 })}
               </div>
               <div className="relative md:w-56">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-[#008985]"
+                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-white border border-line text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-600"
                   placeholder="Search documents"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -295,52 +294,52 @@ export default function Documents() {
             </div>
 
             {loading ? (
-              <p className="text-xs text-slate-400">Loading…</p>
+              <p className="text-sm text-slate-500">Loading…</p>
             ) : visible.length === 0 ? (
               <div className="py-10 text-center space-y-2">
                 <Folder className="w-10 h-10 text-slate-300 mx-auto" />
-                <p className="text-sm text-slate-500">{docs.length === 0 ? 'No documents uploaded yet.' : 'No documents match this filter.'}</p>
+                <p className="text-base text-slate-500">{docs.length === 0 ? 'No documents uploaded yet.' : 'No documents match this filter.'}</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {visible.map((d) => {
                   const busy = busyId === d._id;
                   return (
-                    <div key={d._id} className="p-4 rounded-2xl border border-slate-200 bg-[#FBFDFD] space-y-2">
+                    <div key={d._id} className="p-4 rounded-2xl border border-slate-200 bg-canvas space-y-2">
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#E6F7F3] text-[#008985] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
                           <FileText className="w-5 h-5" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <span className="text-[10px] font-bold uppercase text-[#008985]">{d.category}</span>
-                          <h3 className="text-sm font-bold text-slate-900 line-clamp-2 leading-snug">{d.title}</h3>
-                          <p className="text-[11px] text-slate-500">
+                          <span className="text-xs font-semibold text-brand-600">{d.category}</span>
+                          <h3 className="text-base font-semibold text-slate-900 line-clamp-2 leading-snug">{d.title}</h3>
+                          <p className="text-xs text-slate-500">
                             {d.memberId?.fullName && <>{d.memberId.fullName} • </>}
                             {fmtDate(d.recordDate)}
                             {d.fileSize ? ` • ${fmtSize(d.fileSize)}` : ''}
                           </p>
-                          {d.doctorOrLab && <p className="text-[11px] text-slate-500">{d.doctorOrLab}</p>}
-                          {d.notes && <p className="text-[11px] text-slate-600 mt-1">{d.notes}</p>}
+                          {d.doctorOrLab && <p className="text-xs text-slate-500">{d.doctorOrLab}</p>}
+                          {d.notes && <p className="text-xs text-slate-600 mt-1">{d.notes}</p>}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 pt-2 border-t border-slate-100">
                         <button
                           disabled={busy}
                           onClick={() => openDoc(d)}
-                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-[#008985] hover:bg-[#E6F7F3] flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-brand-600 hover:bg-brand-50 flex items-center gap-1 cursor-pointer disabled:opacity-50"
                         >
                           <Eye className="w-3.5 h-3.5" /> View
                         </button>
                         <button
                           disabled={busy}
                           onClick={() => downloadDoc(d)}
-                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 flex items-center gap-1 cursor-pointer disabled:opacity-50"
                         >
                           <Download className="w-3.5 h-3.5" /> Download
                         </button>
                         <Link
                           to={`/doctor-sharing?member=${memberOf(d)}&doc=${d._id}`}
-                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1"
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 flex items-center gap-1"
                         >
                           <Share2 className="w-3.5 h-3.5" /> Share
                         </Link>
@@ -348,7 +347,7 @@ export default function Documents() {
                           disabled={busy}
                           onClick={() => deleteDoc(d)}
                           title="Delete"
-                          className="ml-auto p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+                          className="ml-auto p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -365,9 +364,9 @@ export default function Documents() {
       {/* Upload modal */}
       {showUpload && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Upload className="w-5 h-5 text-[#008985]" /> Upload Document
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-7 shadow-pop max-h-[92vh] overflow-y-auto space-y-4">
+            <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-2">
+              <Upload className="w-5 h-5 text-brand-600" /> Upload Document
             </h2>
             <form onSubmit={submitUpload} className="space-y-3.5">
               <div>
@@ -382,7 +381,7 @@ export default function Documents() {
               </div>
               <div>
                 <label className={labelCls}>File (PDF, image or Word, max 15 MB)</label>
-                <input type="file" required accept={ACCEPT} onChange={onFile} className="w-full text-xs" />
+                <input type="file" required accept={ACCEPT} onChange={onFile} className="w-full text-sm" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -430,20 +429,20 @@ export default function Documents() {
                 <input maxLength={500} className={inputCls} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
               </div>
 
-              {formError && <div className="px-3 py-2 rounded-xl bg-rose-50 text-rose-800 text-xs font-semibold">{formError}</div>}
+              {formError && <div className="px-3 py-2 rounded-xl bg-rose-50 text-rose-800 text-sm font-semibold">{formError}</div>}
 
               <div className="flex justify-end gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowUpload(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800 rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="px-5 py-2.5 text-xs font-bold bg-[#013A40] hover:bg-[#024D55] disabled:opacity-60 text-white rounded-xl shadow-sm cursor-pointer"
+                  className="px-5 py-2.5 text-sm font-semibold bg-brand-900 hover:bg-brand-800 disabled:opacity-60 text-white rounded-xl cursor-pointer"
                 >
                   {uploading ? 'Uploading…' : 'Upload'}
                 </button>
