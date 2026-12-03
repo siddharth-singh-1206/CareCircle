@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 //
 // CareCircle design tokens.
-// - One typeface (Atkinson Hyperlegible Next): built for low-vision readers,
+// - One typeface (Lexend): a rounded, open face designed for easy reading,
 //   which suits caregivers reading medicine names and doses.
 // - No text below 12px. Body copy is 15-16px.
 // - Teal is the brand; red is reserved for allergies and emergencies,
@@ -11,7 +11,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Atkinson Hyperlegible Next"', '"Atkinson Hyperlegible"', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ['Lexend', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
       },
       fontSize: {
         xs: ['0.8125rem', { lineHeight: '1.125rem' }], // 13px: meta, captions
@@ -34,7 +34,7 @@ export default {
           800: '#0B4A4D', // hover on primary
           900: '#0D3A3F', // primary buttons, sidebar
         },
-        canvas: '#F2F5F4', // app background
+        canvas: '#EEF5F2', // app background
         line: '#DCE4E2', // borders and dividers
       },
       borderRadius: {

@@ -14,6 +14,7 @@ import DoctorDashboard from './pages/DoctorDashboard';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import BottomNav from './components/BottomNav';
+import { Heart } from 'lucide-react';
 
 // Protected Route wrapper
 const ProtectedRoute = ({ children }) => {
@@ -45,13 +46,15 @@ const Layout = ({ children }) => {
   const { user } = useAuth();
   const hasBottomNav = user && user.role !== 'doctor';
   return (
-    <div className={`min-h-screen bg-canvas flex flex-col text-slate-800 ${hasBottomNav ? 'pb-16 lg:pb-0' : ''}`}>
+    <div className={`min-h-screen flex flex-col text-slate-800 ${hasBottomNav ? 'pb-16 lg:pb-0' : ''}`}>
       <TopNavbar />
       <main className="flex-1">{children}</main>
-      <footer className="border-t border-line py-4 px-6 text-xs text-slate-500 print:hidden">
+      <footer className="py-6 px-4 sm:px-6 text-sm text-slate-500 print:hidden">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1">
-          <span>CareCircle • Family health, in one place</span>
-          <span>GLA University Mathura (2026-27)</span>
+          <span className="inline-flex items-center gap-2">
+            <Heart className="w-4 h-4 fill-brand-300 text-brand-300" aria-hidden="true" /> Your circle. Our care.
+          </span>
+          <span className="text-xs">GLA University Mathura (2026-27)</span>
         </div>
       </footer>
       <BottomNav />

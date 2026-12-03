@@ -15,6 +15,10 @@ import {
   Plus,
   ChevronRight,
   Siren,
+  Bell,
+  Pill,
+  AlertTriangle,
+  ArrowRight,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -48,13 +52,14 @@ const DoseRing = ({ taken, total }) => {
   return (
     <div className="relative w-20 h-20 shrink-0" role="img" aria-label={total ? `${taken} of ${total} doses taken` : 'No doses today'}>
       <svg viewBox="0 0 80 80" className="w-20 h-20 -rotate-90">
-        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="8" className="stroke-slate-100" />
+        <circle cx="40" cy="40" r={r - 4} className="fill-brand-50" />
+        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="6" className="stroke-brand-100" />
         <circle
           cx="40"
           cy="40"
           r={r}
           fill="none"
-          strokeWidth="8"
+          strokeWidth="6"
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - pct)}
@@ -65,10 +70,13 @@ const DoseRing = ({ taken, total }) => {
         {done ? (
           <Check className="w-7 h-7 text-emerald-700" />
         ) : (
-          <>
-            <span className="text-xl font-bold text-slate-900 tabular-nums">{taken}</span>
-            <span className="text-xs text-slate-600 tabular-nums">of {total}</span>
-          </>
+          <span className="flex items-center gap-1.5">
+            <Pill className="w-5 h-5 text-brand-700" aria-hidden="true" />
+            <span className="flex flex-col items-center">
+              <span className="text-xl font-bold text-slate-900 tabular-nums">{taken}</span>
+              <span className="text-xs text-slate-600 tabular-nums">of {total}</span>
+            </span>
+          </span>
         )}
       </div>
     </div>
@@ -231,7 +239,8 @@ export default function Dashboard() {
           </p>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">
             {greeting()}
-            {firstName ? `, ${firstName}` : ''}
+            {firstName ? `, ${firstName}` : ''}{' '}
+            <span aria-hidden="true">👋</span>
           </h1>
         </div>
         {/* The circle: everyone you look after, at a glance */}
@@ -245,7 +254,7 @@ export default function Dashboard() {
               title={m.fullName}
               aria-label={`Open ${m.fullName}`}
             >
-              <MemberAvatar member={m} size="md" />
+              <MemberAvatar member={m} size="md" className="!rounded-full" />
             </button>
           ))}
         </div>
@@ -300,10 +309,10 @@ export default function Dashboard() {
                   <li key={slot} className="relative sm:pl-10 pb-2 last:pb-0">
                     {/* timeline rail */}
                     <span className="hidden sm:block absolute left-[19px] top-9 bottom-0 w-px bg-line" aria-hidden="true" />
-                    <span className="hidden sm:flex absolute left-2 top-2 w-6 h-6 rounded-full bg-brand-50 text-brand-700 items-center justify-center" aria-hidden="true">
-                      <Icon className="w-3.5 h-3.5" />
+                    <span className="hidden sm:flex absolute left-1.5 top-1.5 w-7 h-7 rounded-full bg-white text-brand-600 items-center justify-center" aria-hidden="true">
+                      <Icon className="w-5 h-5" />
                     </span>
-                    <h3 className="text-sm font-semibold text-slate-700 pt-2.5 pb-1 px-2.5 sm:px-0">{slot}</h3>
+                    <h3 className="text-base font-semibold text-slate-800 pt-2.5 pb-1 px-2.5 sm:px-0">{slot}</h3>
                     <ul className="space-y-1">
                       {doses.map((d) => {
                         const key = `${d.medicationId}-${d.slot}`;
@@ -339,7 +348,7 @@ export default function Dashboard() {
                                   type="button"
                                   disabled={busyDose === key}
                                   onClick={() => markDose(d, 'missed')}
-                                  className="px-3 py-2 rounded-lg bg-white border border-line hover:bg-slate-50 text-slate-700 text-sm font-semibold cursor-pointer"
+                                  className="px-3 py-2 rounded-lg bg-white border border-brand-200 hover:bg-brand-50 text-brand-800 text-sm font-semibold cursor-pointer"
                                   aria-label={`Mark ${d.medicineName} for ${memberName(d.member)} as missed`}
                                 >
                                   Missed
@@ -380,10 +389,12 @@ export default function Dashboard() {
         {/* Things to act on, then allergies to keep in mind */}
         <section className="bg-white rounded-2xl p-5 space-y-4 border border-line">
           <div className="space-y-3">
-            <h2 className="text-lg font-semibold text-slate-900">Needs attention</h2>
+            <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2.5">
+              <Bell className="w-5 h-5 text-brand-800" aria-hidden="true" /> Needs attention
+            </h2>
             {lowStock.length === 0 && declined.length === 0 && awaitingDoctor.length === 0 ? (
-              <p className="text-sm text-slate-600 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> Nothing to do right now.
+              <p className="text-sm text-brand-900 bg-brand-50 rounded-xl px-3.5 py-3 flex items-center gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-brand-700 shrink-0" /> Nothing to do right now.
               </p>
             ) : (
               <ul className="space-y-2">
@@ -434,11 +445,13 @@ export default function Dashboard() {
 
           {criticalAllergies.length > 0 && (
             <div className="space-y-2 pt-4 border-t border-line">
-              <h3 className="text-sm font-semibold text-slate-900">Serious allergies</h3>
-              <ul className="divide-y divide-line">
+              <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-red-600" aria-hidden="true" /> Serious allergies
+              </h3>
+              <ul>
                 {criticalAllergies.map((a) => (
                   <li key={a._id} className="py-2 flex items-center gap-3 text-sm">
-                    <MemberAvatar member={memberOf(a.memberId)} name={memberName(a.memberId)} size="xs" />
+                    <MemberAvatar member={memberOf(a.memberId)} name={memberName(a.memberId)} size="md" />
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold text-slate-900">{a.title}</span>
                       <span className="block text-slate-600">{memberName(a.memberId)}</span>
@@ -452,9 +465,9 @@ export default function Dashboard() {
 
           <Link
             to={members?.[0]?.emergencyCode ? `/emergency/${members[0].emergencyCode}` : '/members'}
-            className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-base font-semibold"
+            className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-base font-semibold"
           >
-            <Siren className="w-5 h-5" /> Emergency profile
+            <Siren className="w-5 h-5" /> Emergency profile <ArrowRight className="w-4 h-4" />
           </Link>
         </section>
       </div>

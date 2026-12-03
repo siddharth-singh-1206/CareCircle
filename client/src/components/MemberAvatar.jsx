@@ -43,12 +43,13 @@ export const initialsOf = (name = '') =>
     .map((w) => w[0].toUpperCase())
     .join('') || '?';
 
+// Rounded squares: soft, and easy to tell apart from round buttons.
 const SIZES = {
-  xs: 'w-7 h-7 text-xs',
-  sm: 'w-8 h-8 text-xs',
-  md: 'w-10 h-10 text-sm',
-  lg: 'w-12 h-12 text-base',
-  xl: 'w-16 h-16 text-xl',
+  xs: 'w-7 h-7 text-xs rounded-lg',
+  sm: 'w-8 h-8 text-xs rounded-lg',
+  md: 'w-10 h-10 text-sm rounded-xl',
+  lg: 'w-12 h-12 text-base rounded-xl',
+  xl: 'w-16 h-16 text-xl rounded-2xl',
 };
 
 export default function MemberAvatar({ member, name, size = 'md', solid = false, className = '', title }) {
@@ -56,7 +57,7 @@ export default function MemberAvatar({ member, name, size = 'md', solid = false,
   const label = name || member?.fullName || '';
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-full font-bold shrink-0 select-none ${SIZES[size]} ${
+      className={`inline-flex items-center justify-center font-semibold shrink-0 select-none ${SIZES[size]} ${
         solid ? tone.solid : tone.soft
       } ${className}`}
       title={title}

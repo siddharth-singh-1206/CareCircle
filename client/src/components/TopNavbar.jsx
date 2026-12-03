@@ -291,8 +291,9 @@ export default function TopNavbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-line print:hidden">
-        <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 flex items-center gap-3">
+      <div className="sticky top-0 z-30 px-2 sm:px-4 pt-2 sm:pt-3 print:hidden">
+      <header className="max-w-7xl mx-auto bg-white/90 backdrop-blur-md rounded-2xl border border-white shadow-[0_1px_2px_rgba(13,58,63,0.04),0_10px_30px_-14px_rgba(13,58,63,0.18)]">
+        <div className="h-16 px-3 sm:px-5 flex items-center gap-3">
           <Link to={isDoctor ? '/doctor' : '/'} className="shrink-0 rounded-xl" aria-label="CareCircle home">
             <Logo />
           </Link>
@@ -304,7 +305,7 @@ export default function TopNavbar() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-sm font-semibold transition-colors ${
+                  `inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-sm font-medium transition-colors ${
                     isActive ? 'bg-brand-900 text-white' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                   }`
                 }
@@ -315,7 +316,7 @@ export default function TopNavbar() {
                     {item.count > 0 && (
                       <span
                         className={`min-w-5 h-5 px-1.5 rounded-full text-xs font-bold flex items-center justify-center tabular-nums ${
-                          isActive ? 'bg-white/20 text-white' : 'bg-brand-50 text-brand-800'
+                          isActive ? 'bg-white/20 text-white' : 'bg-brand-100 text-brand-800'
                         }`}
                       >
                         {item.count}
@@ -334,7 +335,7 @@ export default function TopNavbar() {
               <button
                 type="button"
                 onClick={openSearch}
-                className="hidden xl:inline-flex items-center gap-2 h-10 pl-3 pr-2 w-56 rounded-full bg-canvas border border-line text-sm text-slate-500 hover:border-brand-300 cursor-pointer"
+                className="hidden xl:inline-flex items-center gap-2 h-10 pl-3.5 pr-2 w-52 rounded-xl bg-slate-50 border border-line text-sm text-slate-500 hover:border-brand-300 cursor-pointer"
               >
                 <Search className="w-4 h-4" />
                 <span className="flex-1 text-left">Search</span>
@@ -405,7 +406,7 @@ export default function TopNavbar() {
           {!isDoctor && (
             <Link
               to="/emergency"
-              className="hidden sm:inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-red-600 hover:bg-red-700 text-white text-sm font-semibold"
+              className="hidden sm:inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-[0_6px_16px_-6px_rgba(220,38,38,0.6)]"
             >
               <Siren className="w-4 h-4" /> Emergency
             </Link>
@@ -417,7 +418,7 @@ export default function TopNavbar() {
                 setShowProfileMenu((p) => !p);
                 setShowNotifications(false);
               }}
-              className="w-10 h-10 rounded-full bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold flex items-center justify-center cursor-pointer"
+              className="w-10 h-10 rounded-full bg-brand-900 hover:bg-brand-800 text-white text-sm font-semibold flex items-center justify-center cursor-pointer"
               aria-label="Account menu"
               aria-expanded={showProfileMenu}
               title={user?.name || ''}
@@ -458,6 +459,7 @@ export default function TopNavbar() {
           </div>
         </div>
       </header>
+      </div>
 
       {searchOpen && (
         <div
