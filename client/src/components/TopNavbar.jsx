@@ -15,6 +15,8 @@ import {
   Share2,
   Stethoscope,
   CornerDownLeft,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -25,6 +27,7 @@ import Logo from './Logo';
 import { useDialog } from './Dialog';
 import useDueDoses from '../hooks/useDueDoses';
 import useShareCount from '../hooks/useShareCount';
+import useTheme from '../hooks/useTheme';
 
 const LOW_STOCK = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -112,6 +115,8 @@ export default function TopNavbar() {
   const dialog = useDialog();
   const dueDoses = useDueDoses(Boolean(user) && !isDoctor);
   const shareCount = useShareCount(user);
+  const [theme, setTheme] = useTheme();
+  const nextTheme = theme === 'dark' ? 'light' : 'dark';
 
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -293,19 +298,19 @@ export default function TopNavbar() {
     <>
       <div className="sticky top-0 z-30 px-2 sm:px-4 pt-2 sm:pt-3 print:hidden">
       <header className="max-w-7xl mx-auto bg-white/90 backdrop-blur-md rounded-2xl border border-white shadow-[0_1px_2px_rgba(13,58,63,0.04),0_10px_30px_-14px_rgba(13,58,63,0.18)]">
-        <div className="h-16 px-3 sm:px-5 flex items-center gap-3">
+        <div className="h-16 px-3 sm:px-5 flex items-center gap-2 xl:gap-3">
           <Link to={isDoctor ? '/doctor' : '/'} className="shrink-0 rounded-xl" aria-label="CareCircle home">
             <Logo />
           </Link>
 
-          <nav aria-label="Main" className="hidden lg:flex items-center gap-1 ml-6">
+          <nav aria-label="Main" className="hidden lg:flex items-center gap-0.5 xl:gap-1 ml-2 xl:ml-6 min-w-0">
             {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-sm font-medium transition-colors ${
+                  `inline-flex items-center gap-1.5 h-10 px-3 xl:px-4 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
                     isActive ? 'bg-brand-900 text-white' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                   }`
                 }
@@ -346,6 +351,16 @@ export default function TopNavbar() {
               </button>
             </>
           )}
+
+          <button
+            type="button"
+            onClick={() => setTheme(nextTheme)}
+            className={iconBtn}
+            aria-label={`Switch to ${nextTheme} mode`}
+            title={`Switch to ${nextTheme} mode`}
+          >
+            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          </button>
 
           <div className="relative" ref={notifRef}>
             <button
@@ -406,9 +421,11 @@ export default function TopNavbar() {
           {!isDoctor && (
             <Link
               to="/emergency"
-              className="hidden sm:inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-[0_6px_16px_-6px_rgba(220,38,38,0.6)]"
+              aria-label="Emergency"
+              title="Emergency"
+              className="hidden sm:inline-flex items-center gap-2 h-10 px-3 xl:px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-[0_6px_16px_-6px_rgba(220,38,38,0.6)]"
             >
-              <Siren className="w-4 h-4" /> Emergency
+              <Siren className="w-4 h-4" /> <span className="hidden xl:inline">Emergency</span>
             </Link>
           )}
 

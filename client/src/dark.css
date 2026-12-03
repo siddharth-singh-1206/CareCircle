@@ -1,0 +1,114 @@
+/* Dark mode. Generated: screen-only overrides of the light palette when <html class="dark">. */
+@media screen {
+  html.dark { color-scheme: dark; }
+  html.dark body { background-color: #0A1517; color: #E7F0EE; background-image: radial-gradient(60rem 40rem at 105% -10%, rgba(19,150,140,0.16), transparent 60%), radial-gradient(50rem 36rem at -15% 110%, rgba(19,150,140,0.12), transparent 60%); }
+  .dark .bg-white { background-color: #102023; }
+  .dark .bg-white\/90 { background-color: rgba(16,32,35,0.88); }
+  .dark .bg-white\/60 { background-color: rgba(16,32,35,0.6); }
+  .dark .bg-canvas { background-color: #0A1517; }
+  .dark .bg-canvas\/95 { background-color: rgba(10,21,23,0.95); }
+  .dark .bg-slate-50 { background-color: #152A2D; }
+  .dark .bg-slate-100, .dark .bg-slate-200\/70 { background-color: #1B3337; }
+  .dark .bg-slate-200, .dark .bg-line { background-color: #223D41; }
+  .dark .border-white { border-color: rgba(255,255,255,0.06); }
+  .dark .border-line, .dark .border-slate-100, .dark .border-slate-200, .dark .border-slate-200\/80, .dark .border-slate-200\/70, .dark .divide-line, .dark .divide-slate-100 { border-color: #24403F; }
+  .dark .border-slate-300 { border-color: #2F4E50; }
+  .dark .ring-white, .dark .ring-canvas { --tw-ring-color: #102023; }
+  .dark .text-slate-900 { color: #E7F0EE; }
+  .dark .text-slate-800 { color: #D3E0DE; }
+  .dark .text-slate-700 { color: #B8C9C6; }
+  .dark .text-slate-600 { color: #9CB0AD; }
+  .dark .text-slate-500 { color: #849A97; }
+  .dark .text-slate-400 { color: #6A7F7C; }
+  .dark .text-slate-300 { color: #566966; }
+  .dark .text-brand-600, .dark .text-brand-700, .dark .text-brand-800, .dark .text-brand-900 { color: #6FD3C6; }
+  .dark .bg-brand-50, .dark .bg-brand-50\/70, .dark .bg-brand-50\/50, .dark .bg-brand-50\/40 { background-color: rgba(19,150,140,0.14); }
+  .dark .bg-brand-100 { background-color: rgba(19,150,140,0.24); }
+  .dark .border-brand-100, .dark .border-brand-200 { border-color: rgba(19,150,140,0.35); }
+  .dark .fill-brand-50 { fill: rgba(19,150,140,0.14); }
+  .dark .stroke-brand-100 { stroke: rgba(19,150,140,0.25); }
+  .dark .bg-brand-900 { background-color: #0B7570; }
+  .dark .border-brand-900 { border-color: #0B7570; }
+  .dark .bg-red-50, .dark .bg-red-50\/60 { background-color: rgba(239,68,68,0.12); }
+  .dark .bg-red-100 { background-color: rgba(239,68,68,0.2); }
+  .dark .border-red-100, .dark .border-red-200, .dark .border-red-300 { border-color: rgba(239,68,68,0.35); }
+  .dark .text-red-950, .dark .text-red-900, .dark .text-red-800, .dark .text-red-700 { color: #FCA5A5; }
+  .dark .ring-red-200 { --tw-ring-color: rgba(239,68,68,0.35); }
+  .dark .bg-rose-50, .dark .bg-rose-50\/60 { background-color: rgba(244,63,94,0.12); }
+  .dark .bg-rose-100 { background-color: rgba(244,63,94,0.2); }
+  .dark .border-rose-100, .dark .border-rose-200, .dark .border-rose-300 { border-color: rgba(244,63,94,0.35); }
+  .dark .text-rose-950, .dark .text-rose-900, .dark .text-rose-800, .dark .text-rose-700 { color: #FDA4AF; }
+  .dark .ring-rose-200 { --tw-ring-color: rgba(244,63,94,0.35); }
+  .dark .bg-amber-50, .dark .bg-amber-50\/60 { background-color: rgba(245,158,11,0.12); }
+  .dark .bg-amber-100 { background-color: rgba(245,158,11,0.2); }
+  .dark .border-amber-100, .dark .border-amber-200, .dark .border-amber-300 { border-color: rgba(245,158,11,0.35); }
+  .dark .text-amber-950, .dark .text-amber-900, .dark .text-amber-800, .dark .text-amber-700 { color: #FCD34D; }
+  .dark .ring-amber-200 { --tw-ring-color: rgba(245,158,11,0.35); }
+  .dark .bg-emerald-50, .dark .bg-emerald-50\/60 { background-color: rgba(16,185,129,0.12); }
+  .dark .bg-emerald-100 { background-color: rgba(16,185,129,0.2); }
+  .dark .border-emerald-100, .dark .border-emerald-200, .dark .border-emerald-300 { border-color: rgba(16,185,129,0.35); }
+  .dark .text-emerald-950, .dark .text-emerald-900, .dark .text-emerald-800, .dark .text-emerald-700 { color: #6EE7B7; }
+  .dark .ring-emerald-200 { --tw-ring-color: rgba(16,185,129,0.35); }
+  .dark .bg-orange-50, .dark .bg-orange-50\/60 { background-color: rgba(249,115,22,0.12); }
+  .dark .bg-orange-100 { background-color: rgba(249,115,22,0.2); }
+  .dark .border-orange-100, .dark .border-orange-200, .dark .border-orange-300 { border-color: rgba(249,115,22,0.35); }
+  .dark .text-orange-950, .dark .text-orange-900, .dark .text-orange-800, .dark .text-orange-700 { color: #FDBA74; }
+  .dark .ring-orange-200 { --tw-ring-color: rgba(249,115,22,0.35); }
+  .dark .bg-sky-50, .dark .bg-sky-50\/60 { background-color: rgba(14,165,233,0.12); }
+  .dark .bg-sky-100 { background-color: rgba(14,165,233,0.2); }
+  .dark .border-sky-100, .dark .border-sky-200, .dark .border-sky-300 { border-color: rgba(14,165,233,0.35); }
+  .dark .text-sky-950, .dark .text-sky-900, .dark .text-sky-800, .dark .text-sky-700 { color: #BAE6FD; }
+  .dark .ring-sky-200 { --tw-ring-color: rgba(14,165,233,0.35); }
+  .dark .bg-violet-50, .dark .bg-violet-50\/60 { background-color: rgba(139,92,246,0.12); }
+  .dark .bg-violet-100 { background-color: rgba(139,92,246,0.2); }
+  .dark .border-violet-100, .dark .border-violet-200, .dark .border-violet-300 { border-color: rgba(139,92,246,0.35); }
+  .dark .text-violet-950, .dark .text-violet-900, .dark .text-violet-800, .dark .text-violet-700 { color: #DDD6FE; }
+  .dark .ring-violet-200 { --tw-ring-color: rgba(139,92,246,0.35); }
+  .dark .bg-pink-50, .dark .bg-pink-50\/60 { background-color: rgba(236,72,153,0.12); }
+  .dark .bg-pink-100 { background-color: rgba(236,72,153,0.2); }
+  .dark .border-pink-100, .dark .border-pink-200, .dark .border-pink-300 { border-color: rgba(236,72,153,0.35); }
+  .dark .text-pink-950, .dark .text-pink-900, .dark .text-pink-800, .dark .text-pink-700 { color: #FBCFE8; }
+  .dark .ring-pink-200 { --tw-ring-color: rgba(236,72,153,0.35); }
+  .dark .bg-teal-50, .dark .bg-teal-50\/60 { background-color: rgba(20,184,166,0.12); }
+  .dark .bg-teal-100 { background-color: rgba(20,184,166,0.2); }
+  .dark .border-teal-100, .dark .border-teal-200, .dark .border-teal-300 { border-color: rgba(20,184,166,0.35); }
+  .dark .text-teal-950, .dark .text-teal-900, .dark .text-teal-800, .dark .text-teal-700 { color: #99F6E4; }
+  .dark .ring-teal-200 { --tw-ring-color: rgba(20,184,166,0.35); }
+  .dark .bg-indigo-50, .dark .bg-indigo-50\/60 { background-color: rgba(99,102,241,0.12); }
+  .dark .bg-indigo-100 { background-color: rgba(99,102,241,0.2); }
+  .dark .border-indigo-100, .dark .border-indigo-200, .dark .border-indigo-300 { border-color: rgba(99,102,241,0.35); }
+  .dark .text-indigo-950, .dark .text-indigo-900, .dark .text-indigo-800, .dark .text-indigo-700 { color: #C7D2FE; }
+  .dark .ring-indigo-200 { --tw-ring-color: rgba(99,102,241,0.35); }
+  .dark .bg-cyan-50, .dark .bg-cyan-50\/60 { background-color: rgba(6,182,212,0.12); }
+  .dark .bg-cyan-100 { background-color: rgba(6,182,212,0.2); }
+  .dark .border-cyan-100, .dark .border-cyan-200, .dark .border-cyan-300 { border-color: rgba(6,182,212,0.35); }
+  .dark .text-cyan-950, .dark .text-cyan-900, .dark .text-cyan-800, .dark .text-cyan-700 { color: #A5F3FC; }
+  .dark .ring-cyan-200 { --tw-ring-color: rgba(6,182,212,0.35); }
+  .dark .bg-fuchsia-50, .dark .bg-fuchsia-50\/60 { background-color: rgba(217,70,239,0.12); }
+  .dark .bg-fuchsia-100 { background-color: rgba(217,70,239,0.2); }
+  .dark .border-fuchsia-100, .dark .border-fuchsia-200, .dark .border-fuchsia-300 { border-color: rgba(217,70,239,0.35); }
+  .dark .text-fuchsia-950, .dark .text-fuchsia-900, .dark .text-fuchsia-800, .dark .text-fuchsia-700 { color: #F5D0FE; }
+  .dark .ring-fuchsia-200 { --tw-ring-color: rgba(217,70,239,0.35); }
+  .dark .bg-blue-50, .dark .bg-blue-50\/60 { background-color: rgba(59,130,246,0.12); }
+  .dark .bg-blue-100 { background-color: rgba(59,130,246,0.2); }
+  .dark .border-blue-100, .dark .border-blue-200, .dark .border-blue-300 { border-color: rgba(59,130,246,0.35); }
+  .dark .text-blue-950, .dark .text-blue-900, .dark .text-blue-800, .dark .text-blue-700 { color: #BFDBFE; }
+  .dark .ring-blue-200 { --tw-ring-color: rgba(59,130,246,0.35); }
+  .dark .text-red-600, .dark .text-red-500, .dark .text-rose-600, .dark .text-rose-500 { color: #F87171; }
+  .dark .text-emerald-600 { color: #34D399; }
+  .dark .hover\:bg-white:hover, .dark .hover\:bg-slate-50:hover { background-color: #152A2D; }
+  .dark .hover\:bg-slate-100:hover { background-color: #1B3337; }
+  .dark .hover\:bg-slate-200:hover { background-color: #223D41; }
+  .dark .hover\:bg-brand-50:hover { background-color: rgba(19,150,140,0.18); }
+  .dark .hover\:bg-brand-100:hover { background-color: rgba(19,150,140,0.28); }
+  .dark .hover\:bg-brand-800:hover, .dark .group-hover\:bg-brand-800:hover { background-color: #0A655F; }
+  .dark .hover\:bg-red-50:hover, .dark .hover\:bg-rose-50:hover { background-color: rgba(239,68,68,0.14); }
+  .dark .hover\:bg-rose-100:hover { background-color: rgba(239,68,68,0.22); }
+  .dark .hover\:text-slate-900:hover, .dark .hover\:text-slate-800:hover, .dark .hover\:text-brand-900:hover, .dark .hover\:text-brand-800:hover { color: #E7F0EE; }
+  .dark .hover\:text-red-700:hover { color: #FCA5A5; }
+  .dark .hover\:border-brand-300:hover, .dark .hover\:border-brand-600:hover { border-color: rgba(111,211,198,0.55); }
+  .dark .hover\:border-red-300:hover, .dark .hover\:border-amber-300:hover { border-color: rgba(239,68,68,0.5); }
+  .dark .bg-white.rounded-2xl.border-line:not(.shadow-pop):not(.border-t-4) { border-color: rgba(255,255,255,0.06); }
+  .dark .bg-white.rounded-2xl.border-line:not(.shadow-pop) { box-shadow: 0 1px 2px rgba(0,0,0,0.3), 0 10px 30px -14px rgba(0,0,0,0.6); }
+  .dark .logo-tile-light { fill: #0B7570; }
+}

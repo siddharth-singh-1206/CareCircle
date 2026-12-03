@@ -11,7 +11,7 @@ const DOTS = Array.from({ length: 6 }, (_, i) => {
 
 export const LogoMark = ({ className = 'w-10 h-10', tile = '#13968C' }) => (
   <svg viewBox="0 0 40 40" className={`shrink-0 ${className}`} aria-hidden="true">
-    <rect width="40" height="40" rx="11" fill={tile} />
+    <rect width="40" height="40" rx="11" fill={tile} className={tile === '#0D3A3F' ? 'logo-tile-light' : undefined} />
     {DOTS.map(([x, y]) => (
       <circle key={`${x}-${y}`} cx={x} cy={y} r="2.3" fill="#fff" fillOpacity="0.75" />
     ))}

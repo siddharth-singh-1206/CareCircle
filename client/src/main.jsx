@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import { DialogProvider } from './components/Dialog';
 import './index.css';
+import './dark.css';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
