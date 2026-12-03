@@ -114,6 +114,17 @@ after(async () => {
 
 // ---------- tests ----------
 
+describe('security headers', () => {
+  test('every response carries a strict Content-Security-Policy', async () => {
+    const res = await fetch(BASE + '/api/health');
+    const csp = res.headers.get('content-security-policy') || '';
+    assert.match(csp, /script-src 'self'(;|$)/, 'no inline or outside scripts');
+    assert.match(csp, /frame-ancestors 'self'/);
+    assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  });
+});
+
 describe('auth', () => {
   test('family registration creates the owner and a "Self" member', async () => {
     const fam = await registerFamily('Asha Verma');
