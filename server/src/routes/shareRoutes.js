@@ -377,6 +377,7 @@ router.put('/:id/respond', protect, requireDoctor, async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid action' });
     }
 
+    grant.respondedAt = new Date();
     await grant.save();
     res.status(200).json({ success: true, grant, message: `Request ${action === 'accept' ? 'accepted' : 'declined'} successfully` });
   } catch (err) {

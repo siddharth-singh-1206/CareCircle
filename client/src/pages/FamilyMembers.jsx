@@ -535,7 +535,7 @@ export default function FamilyMembers() {
                   <label className={labelCls}>Phone</label>
                   <input
                     type="tel"
-                    pattern="[0-9+()\-\s]{6,20}"
+                    pattern="[0-9+\(\)\-\s]{6,20}"
                     title="Phone number: digits, spaces, +, -, ( )"
                     className={inputCls}
                     value={formData.emergencyContactPhone}
@@ -555,7 +555,7 @@ export default function FamilyMembers() {
                     <label className={labelCls}>Doctor phone</label>
                     <input
                       type="tel"
-                      pattern="[0-9+()\-\s]{6,20}"
+                      pattern="[0-9+\(\)\-\s]{6,20}"
                       title="Phone number: digits, spaces, +, -, ( )"
                       className={inputCls}
                       value={formData.primaryDoctorPhone}

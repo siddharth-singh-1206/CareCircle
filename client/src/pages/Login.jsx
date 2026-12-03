@@ -157,7 +157,8 @@ export default function Login() {
           </button>
         </form>
 
-        {/* Demo Fast Login Helper */}
+        {/* Demo login helper: development builds only (uses the seed accounts) */}
+        {import.meta.env.DEV && (
         <div className="pt-1">
           <button
             type="button"
@@ -170,11 +171,15 @@ export default function Login() {
               : '⚡ Quick-Fill Demo Family (Siddharth Sharma)'}
           </button>
         </div>
+        )}
 
         <div className="text-center text-xs text-slate-500 border-t border-slate-100 pt-4">
           {role === 'doctor' ? (
             <span>
-              Authorized healthcare provider network • Apollo Heart Institute
+              New doctor?{' '}
+              <Link to="/register" className="text-teal-600 font-bold hover:underline">
+                Create a doctor account
+              </Link>
             </span>
           ) : (
             <span>

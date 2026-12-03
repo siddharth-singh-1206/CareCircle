@@ -1,293 +1,222 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Search, Bell, Upload, LogOut, Pill, FileText, Users, MessageSquare, PackageOpen, XCircle, Clock } from 'lucide-react';
+import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import {
-  Search,
-  Bell,
-  Plus,
-  Stethoscope,
-  Pill,
-  AlertTriangle,
-  Clock,
-  CheckCircle2,
-  LogOut,
-  Users,
-  Share2,
-  Phone,
-  Droplet,
-  ChevronRight,
-  X,
-  CheckCheck
-} from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
+import { localDate } from '../pages/Medications';
 
-const DEFAULT_CHIPS = [
-  {
-    _id: 'chip-ramesh',
-    label: 'Ramesh (Grandfather)',
-    name: 'Ramesh Sharma',
-    fullName: 'Ramesh Sharma',
-    relation: 'Grandfather',
-    bloodGroup: 'B+',
-    primaryDoctor: 'Dr. Arvind Mehta (Cardiologist)',
-    household: 'Sharma Family Health Circle',
-    emergencyCode: 'EMG-RAMESH74',
-    emergencyContact: { name: 'Siddharth Sharma', phone: '+91 98765 43210' },
-  },
-  {
-    _id: 'chip-sarita',
-    label: 'Sarita (Mother)',
-    name: 'Sarita Sharma',
-    fullName: 'Sarita Sharma',
-    relation: 'Mother',
-    bloodGroup: 'A+',
-    primaryDoctor: 'Dr. Sunita Rao (Rheumatology)',
-    household: 'Sharma Family Health Circle',
-    emergencyCode: 'EMG-SARITA84',
-    emergencyContact: { name: 'Siddharth Sharma', phone: '+91 98765 43210' },
-  },
-  {
-    _id: 'chip-siddharth',
-    label: 'Siddharth (Self)',
-    name: 'Siddharth Sharma',
-    fullName: 'Siddharth Sharma',
-    relation: 'Self',
-    bloodGroup: 'O+',
-    primaryDoctor: 'Dr. Vikram Malhotra (Pulmonology)',
-    household: 'Sharma Family Health Circle',
-    emergencyCode: 'EMG-SIDDHARTH98',
-    emergencyContact: { name: 'Sarita Sharma', phone: '+91 98765 11223' },
-  },
-  {
-    _id: 'chip-aarav',
-    label: 'Aarav (Brother)',
-    name: 'Aarav Sharma',
-    fullName: 'Aarav Sharma',
-    relation: 'Brother',
-    bloodGroup: 'O+',
-    primaryDoctor: 'Dr. Priya Sharma (Pediatrics)',
-    household: 'Sharma Family Health Circle',
-    emergencyCode: 'EMG-AARAV16',
-    emergencyContact: { name: 'Sarita Sharma', phone: '+91 98765 11223' },
-  },
-];
+const LOW_STOCK = 5;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-const INITIAL_NOTIFICATIONS = [
-  {
-    id: 'notif-missed-1',
-    type: 'missed_dose',
-    title: 'Missed Dose Alert: Regimen Incomplete Yesterday',
-    sender: 'Clinical Compliance Monitor',
-    memberName: 'Ramesh Sharma',
-    detail: 'Metformin Hydrochloride (500mg, Morning) went unmarked yesterday. Prescribed daily dose was missed.',
-    time: 'Yesterday',
-    unread: true,
-    link: '/medications',
-  },
-  {
-    id: 'notif-refill-1',
-    type: 'medication_refill',
-    title: 'Urgent: Medicine at Verge of Ending (Refill Needed)',
-    sender: 'Medication Refill Engine',
-    memberName: 'Ramesh Sharma',
-    detail: 'Metformin Hydrochloride (500mg) has only 4 tablets remaining in household stock! Place refill order to avoid regimen interruption.',
-    time: 'Critical Alert',
-    unread: true,
-    link: '/medications',
-  },
-  {
-    id: 'notif-doc-1',
-    type: 'doctor_comment',
-    title: 'New Clinical Advice from Dr. Arvind Mehta',
-    sender: 'Dr. Arvind Mehta (Cardiologist, Apollo)',
-    memberName: 'Ramesh Sharma',
-    detail: 'Blood pressure (126/82 mmHg) and fasting glucose look steady on current Amlodipine 5mg and Metformin 500mg routine. Maintain daily morning walks.',
-    time: '15m ago',
-    unread: true,
-    link: '/',
-  },
-  {
-    id: 'notif-doc-2',
-    type: 'doctor_comment',
-    title: 'Executive Health Screening Acknowledged',
-    sender: 'Dr. Sunita Rao (Internal Medicine, Fortis)',
-    memberName: 'Sarita Sharma',
-    detail: 'Annual executive metabolic blood panels reviewed. Normal thyroid, liver, and cardiac markers. No medication intervention required.',
-    time: '2h ago',
-    unread: false,
-    link: '/',
-  },
-  {
-    id: 'notif-referral-default',
-    type: 'doctor_referral',
-    title: 'Physician Referral: Specialist Recommended for Sarita Sharma',
-    sender: 'Dr. Sunita Rao (Internal Medicine, Fortis)',
-    memberName: 'Sarita Sharma',
-    detail: 'Dr. Sunita Rao reviewed joint mobility reports and recommends consulting Dr. Rajesh Khanna (Rheumatology & Bone Specialist, Max Healthcare) for dedicated knee stiffness management.',
-    time: 'Today, 10:45 AM',
-    unread: true,
-    link: '/doctors',
-  },
-];
+const fmtWhen = (d) =>
+  d ? new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 
-export default function TopNavbar({ onAddRecordClick }) {
-  const { user, members, selectedMember, setSelectedMember, logout } = useAuth();
-  const [searchQuery, setSearchQuery] = useState('');
+const ICONS = { dose: Pill, stock: PackageOpen, note: MessageSquare, declined: XCircle, request: Clock };
+
+// Build the notification list from live data. Nothing here is stored or invented.
+const buildFamilyNotifications = ({ schedule, medications, grants }) => {
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const items = [];
+  const due = schedule.filter((d) => d.status === 'pending');
+  if (due.length) {
+    items.push({
+      id: `dose-${localDate()}`,
+      type: 'dose',
+      title: `${due.length} ${due.length === 1 ? 'dose' : 'doses'} still due today`,
+      body: due
+        .slice(0, 3)
+        .map((d) => `${d.medicineName} (${d.member?.fullName || ''}, ${d.slot})`)
+        .join(', '),
+      at: todayStart,
+      to: '/medications',
+    });
+  }
+  medications
+    .filter((m) => typeof m.stockLeft === 'number' && m.stockLeft <= LOW_STOCK)
+    .forEach((m) =>
+      items.push({
+        id: `stock-${m._id}-${m.stockLeft}`,
+        type: 'stock',
+        title: `${m.medicineName}: ${m.stockLeft} left`,
+        body: 'Refill soon',
+        at: todayStart,
+        to: '/medications',
+      })
+    );
+  const since = Date.now() - 14 * DAY_MS;
+  grants.forEach((g) => {
+    (g.doctorNotes || [])
+      .filter((n) => new Date(n.createdAt).getTime() > since)
+      .forEach((n) =>
+        items.push({
+          id: `note-${n._id}`,
+          type: 'note',
+          title: `${n.doctorName} wrote about ${g.memberId?.fullName || 'your family member'}`,
+          body: n.comment,
+          at: new Date(n.createdAt),
+          to: '/doctor-sharing',
+        })
+      );
+    if (g.status === 'rejected' && new Date(g.respondedAt || g.createdAt).getTime() > since) {
+      items.push({
+        id: `declined-${g._id}`,
+        type: 'declined',
+        title: `${g.doctorName} declined the request for ${g.memberId?.fullName || 'your family member'}`,
+        body: [g.rejectionReason, g.referralDoctor ? `Suggested: ${g.referralDoctor}` : ''].filter(Boolean).join(' '),
+        at: new Date(g.respondedAt || g.createdAt),
+        to: '/doctor-sharing',
+      });
+    }
+  });
+  return items.sort((a, b) => b.at - a.at);
+};
+
+const buildDoctorNotifications = ({ requests }) =>
+  requests
+    .filter((r) => r.status === 'pending' && new Date(r.expiresAt) > new Date())
+    .map((r) => ({
+      id: `request-${r._id}`,
+      type: 'request',
+      title: `New request: ${r.memberId?.fullName || 'patient'}`,
+      body: r.chiefComplaint || `Shared by ${r.grantedBy?.name || 'a family'}`,
+      at: new Date(r.createdAt),
+      to: '/doctor',
+    }))
+    .sort((a, b) => b.at - a.at);
+
+export default function TopNavbar() {
+  const { user, family, members, logout } = useAuth();
+  const isDoctor = user?.role === 'doctor';
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [activeFilter, setActiveFilter] = useState('all'); // 'all' | 'doctor' | 'missed' | 'refill'
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const seenKey = `carecircle_notifications_seen_${user?._id || user?.id || user?.email || ''}`;
+  const [seenAt, setSeenAt] = useState(() => Number(localStorage.getItem(seenKey)) || 0);
+
+  const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchData, setSearchData] = useState(null); // { medications, documents }
 
   const notifRef = useRef(null);
   const profileRef = useRef(null);
-  const navigate = useNavigate();
+  const searchRef = useRef(null);
 
-  // Load dynamic missed dose alerts if yesterday had unmarked doses
-  useEffect(() => {
+  const loadNotifications = useCallback(async () => {
+    if (!user) return;
     try {
-      const savedDate = localStorage.getItem('carecircle_regimen_date');
-      const todayStr = new Date().toISOString().split('T')[0];
-      if (savedDate && savedDate < todayStr) {
-        const savedDoses = JSON.parse(localStorage.getItem('carecircle_member_doses') || '{}');
-        const dynamicMissed = [];
-        const memberNames = {
-          ramesh: 'Ramesh Sharma',
-          sarita: 'Sarita Sharma',
-          siddharth: 'Siddharth Sharma',
-          aarav: 'Aarav Sharma',
-        };
-        Object.entries(savedDoses).forEach(([mKey, doseArr]) => {
-          if (Array.isArray(doseArr)) {
-            doseArr.forEach((d) => {
-              if (d.status === 'pending') {
-                dynamicMissed.push({
-                  id: `missed-auto-${d.id}-${savedDate}`,
-                  type: 'missed_dose',
-                  title: 'Missed Dose Alert: Regimen Incomplete Yesterday',
-                  sender: 'Clinical Compliance Monitor',
-                  memberName: memberNames[mKey] || 'Family Member',
-                  detail: `${d.medicineName} (${d.dosage}, ${d.slot}) was not marked taken yesterday. Prescribed daily dose was missed.`,
-                  time: 'Yesterday',
-                  unread: true,
-                  link: '/medications',
-                });
-              }
-            });
-          }
-        });
-        if (dynamicMissed.length > 0) {
-          setNotifications((prev) => {
-            const existingIds = new Set(prev.map((n) => n.id));
-            const newOnes = dynamicMissed.filter((n) => !existingIds.has(n.id));
-            return [...newOnes, ...prev];
-          });
-        }
+      if (isDoctor) {
+        const res = await api.get('/shares/doctor/all-requests');
+        setNotifications(buildDoctorNotifications({ requests: res.data.requests || [] }));
+      } else {
+        const [sch, med, sh] = await Promise.all([
+          api.get('/medications/schedule/today', { params: { date: localDate() } }),
+          api.get('/medications', { params: { activeOnly: 'true' } }),
+          api.get('/shares'),
+        ]);
+        setNotifications(
+          buildFamilyNotifications({
+            schedule: sch.data.schedule || [],
+            medications: med.data.medications || [],
+            grants: sh.data.grants || [],
+          })
+        );
       }
-    } catch (e) {}
-  }, []);
-
-  // Load any dynamic consultation notes from storage to enrich notifications
-  useEffect(() => {
-    try {
-      const famGrants = JSON.parse(localStorage.getItem('carecircle_family_consultations') || '[]');
-      if (Array.isArray(famGrants) && famGrants.length > 0) {
-        const dynamicNotifs = [];
-        famGrants.forEach((grant) => {
-          if (Array.isArray(grant.doctorNotes)) {
-            grant.doctorNotes.forEach((note) => {
-              if (note.sender !== 'family') {
-                dynamicNotifs.push({
-                  id: 'grant-note-' + (note.id || Math.random()),
-                  type: 'doctor_comment',
-                  title: `Consultation Note from ${grant.doctorName || 'Doctor'}`,
-                  sender: `${grant.doctorName || 'Doctor'} (${grant.doctorSpecialty || 'Specialist'})`,
-                  memberName: grant.memberId?.fullName || grant.patient?.fullName || 'Family Member',
-                  detail: note.comment || 'Clinical review completed.',
-                  time: note.createdAt || 'Recent',
-                  unread: note.status !== 'acknowledged',
-                  link: '/',
-                });
-              }
-            });
-          }
-        });
-        if (dynamicNotifs.length > 0) {
-          setNotifications((prev) => {
-            const ids = new Set(prev.map((n) => n.id));
-            const fresh = dynamicNotifs.filter((n) => !ids.has(n.id));
-            return [...fresh, ...prev];
-          });
-        }
-      }
-    } catch (e) {}
-  }, []);
-
-  // Load dynamic doctor referrals from storage
-  useEffect(() => {
-    const syncReferrals = () => {
-      try {
-        const saved = JSON.parse(localStorage.getItem('carecircle_doctor_referrals') || '[]');
-        if (Array.isArray(saved) && saved.length > 0) {
-          setNotifications((prev) => {
-            const existing = new Set(prev.map((n) => n.id));
-            const fresh = saved.filter((s) => !existing.has(s.id));
-            return [...fresh, ...prev];
-          });
-        }
-      } catch (e) {}
-    };
-    syncReferrals();
-    window.addEventListener('carecircle_referrals_updated', syncReferrals);
-    window.addEventListener('storage', syncReferrals);
-    return () => {
-      window.removeEventListener('carecircle_referrals_updated', syncReferrals);
-      window.removeEventListener('storage', syncReferrals);
-    };
-  }, []);
-
-  // Close dropdowns on outside click
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (notifRef.current && !notifRef.current.contains(event.target)) {
-        setShowNotifications(false);
-      }
-      if (profileRef.current && !profileRef.current.contains(event.target)) {
-        setShowProfileMenu(false);
-      }
+    } catch (e) {
+      // Keep the previous list; the pages themselves show load errors.
     }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [user, isDoctor]);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications, location.pathname]);
+
+  useEffect(() => {
+    const refresh = () => loadNotifications();
+    window.addEventListener('carecircle:doses-changed', refresh);
+    window.addEventListener('carecircle:shares-changed', refresh);
+    return () => {
+      window.removeEventListener('carecircle:doses-changed', refresh);
+      window.removeEventListener('carecircle:shares-changed', refresh);
+    };
+  }, [loadNotifications]);
+
+  useEffect(() => {
+    setSeenAt(Number(localStorage.getItem(seenKey)) || 0);
+  }, [seenKey]);
+
+  // Close popovers on outside click.
+  useEffect(() => {
+    const onDown = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) setShowNotifications(false);
+      if (profileRef.current && !profileRef.current.contains(e.target)) setShowProfileMenu(false);
+      if (searchRef.current && !searchRef.current.contains(e.target)) setSearchOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
   }, []);
 
-  const unreadCount = notifications.filter((n) => n.unread).length;
-
-  const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
-  };
-
-  const handleNotificationClick = (item) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === item.id ? { ...n, unread: false } : n))
-    );
+  useEffect(() => {
     setShowNotifications(false);
-    navigate(item.link || '/');
+    setShowProfileMenu(false);
+    setSearchOpen(false);
+    setQuery('');
+  }, [location.pathname]);
+
+  const unreadCount = notifications.filter((n) => n.at.getTime() > seenAt).length;
+
+  const toggleNotifications = () => {
+    const opening = !showNotifications;
+    setShowNotifications(opening);
+    setShowProfileMenu(false);
+    if (!opening) {
+      // Closing marks everything that was shown as seen.
+      const now = Date.now();
+      localStorage.setItem(seenKey, String(now));
+      setSeenAt(now);
+    }
   };
 
-  const filteredNotifications = notifications.filter((item) => {
-    if (activeFilter === 'doctor') return item.type === 'doctor_comment';
-    if (activeFilter === 'missed') return item.type === 'missed_dose';
-    if (activeFilter === 'refill') return item.type === 'medication_refill';
-    if (activeFilter === 'referral') return item.type === 'doctor_referral';
-    return true;
-  });
+  // Search: members, medicines and documents of this family.
+  const openSearch = async () => {
+    setSearchOpen(true);
+    if (searchData) return;
+    try {
+      const [med, docs] = await Promise.all([api.get('/medications'), api.get('/documents')]);
+      setSearchData({ medications: med.data.medications || [], documents: docs.data.documents || [] });
+    } catch (e) {
+      setSearchData({ medications: [], documents: [] });
+    }
+  };
+  useEffect(() => {
+    setSearchData(null); // data may have changed on another page
+  }, [location.pathname]);
 
-  const chipsList = (members && members.length > 0)
-    ? members.map((m) => ({
-        _id: m._id,
-        label: `${(m.fullName || 'Member').split(' ')[0]} (${m.relation || 'Member'})`,
-        name: m.fullName,
-        raw: m,
-      }))
-    : DEFAULT_CHIPS;
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    const nameOf = (id) => members?.find((m) => m._id === String(id?._id || id))?.fullName || '';
+    const out = [];
+    (members || [])
+      .filter((m) => m.fullName.toLowerCase().includes(q) || (m.relation || '').toLowerCase().includes(q))
+      .forEach((m) => out.push({ key: `m-${m._id}`, icon: Users, label: m.fullName, sub: m.relation, to: '/members' }));
+    (searchData?.medications || [])
+      .filter((m) => m.medicineName.toLowerCase().includes(q) || (m.purpose || '').toLowerCase().includes(q))
+      .forEach((m) =>
+        out.push({ key: `med-${m._id}`, icon: Pill, label: m.medicineName, sub: `${nameOf(m.memberId)} • ${m.dosage}`, to: '/medications' })
+      );
+    (searchData?.documents || [])
+      .filter((d) => d.title.toLowerCase().includes(q) || (d.doctorOrLab || '').toLowerCase().includes(q))
+      .forEach((d) =>
+        out.push({ key: `doc-${d._id}`, icon: FileText, label: d.title, sub: `${nameOf(d.memberId)} • ${d.category}`, to: '/documents' })
+      );
+    return out.slice(0, 12);
+  }, [query, members, searchData]);
+
+  const initial = (user?.name || '?').replace(/^Dr\.?\s*/i, '').trim().charAt(0).toUpperCase();
 
   const handleLogout = () => {
     logout();
@@ -296,384 +225,157 @@ export default function TopNavbar({ onAddRecordClick }) {
 
   return (
     <header className="h-16 bg-white border-b border-slate-200/80 px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
-      
-      {/* Left Search Bar matching screenshot */}
-      <div className="relative flex-1 max-w-xs sm:max-w-sm">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          placeholder="Search health records, vitals, doctors..."
-          className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#F0F4F6] text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#008985] focus:bg-white transition-all border border-transparent"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-      </div>
-
-      {/* Center: Doctor Clinical Console Badge OR Quiet Family Indicator (No crowded member profiles in navbar) */}
-      {user?.role === 'doctor' ? (
-        <div className="hidden lg:flex items-center gap-2 bg-[#E6F7F3] text-[#008985] px-4 py-1.5 rounded-full text-xs font-bold shadow-2xs">
-          <span>🩺 Attending Physician Console • Apollo Heart Institute (Reg: MCI-99214)</span>
+      {!isDoctor ? (
+        <div className="relative flex-1 max-w-xs sm:max-w-sm" ref={searchRef}>
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="Search members, medicines, documents…"
+            className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#F0F4F6] text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#008985] focus:bg-white transition-all"
+            value={query}
+            onFocus={openSearch}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (!searchOpen) openSearch();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setSearchOpen(false);
+              if (e.key === 'Enter' && results[0]) navigate(results[0].to);
+            }}
+          />
+          {searchOpen && query.trim() && (
+            <div className="absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 py-2 z-50 max-h-80 overflow-y-auto">
+              {!searchData ? (
+                <p className="px-4 py-2 text-xs text-slate-400">Searching…</p>
+              ) : results.length === 0 ? (
+                <p className="px-4 py-2 text-xs text-slate-500">No matches.</p>
+              ) : (
+                results.map((r) => {
+                  const Icon = r.icon;
+                  return (
+                    <Link key={r.key} to={r.to} className="flex items-center gap-3 px-4 py-2 hover:bg-slate-50">
+                      <Icon className="w-4 h-4 text-[#008985] shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">{r.label}</div>
+                        {r.sub && <div className="text-[11px] text-slate-500 truncate">{r.sub}</div>}
+                      </div>
+                    </Link>
+                  );
+                })
+              )}
+            </div>
+          )}
         </div>
       ) : (
-        <div className="hidden md:flex items-center gap-2 text-xs font-semibold text-slate-500">
-          <span className="w-2 h-2 rounded-full bg-[#00A896]"></span>
-          <span className="text-slate-700 font-bold">Sharma Family Health Circle</span>
+        <div className="flex-1 text-xs font-semibold text-slate-600 truncate">
+          {[user?.specialization, user?.hospital, user?.registrationNumber ? `Reg. ${user.registrationNumber}` : '']
+            .filter(Boolean)
+            .join(' • ')}
         </div>
       )}
 
-      {/* Right Actions: Notifications, Add Record & Profile */}
+      {!isDoctor && family?.familyName && (
+        <div className="hidden md:flex items-center gap-2 text-xs font-bold text-slate-700">
+          <span className="w-2 h-2 rounded-full bg-[#00A896]"></span>
+          {family.familyName}
+        </div>
+      )}
+
       <div className="flex items-center gap-3 shrink-0">
-        
-        {/* Bell with red notification badge & interactive Popover */}
         <div className="relative" ref={notifRef}>
           <button
-            onClick={() => {
-              setShowNotifications((prev) => !prev);
-              setShowProfileMenu(false);
-            }}
-            className={`relative p-2 rounded-xl border transition-all cursor-pointer shadow-2xs ${
-              showNotifications
-                ? 'bg-[#E6F7F3] border-[#008985] text-[#008985]'
-                : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+            onClick={toggleNotifications}
+            className={`relative p-2 rounded-xl border transition-all cursor-pointer ${
+              showNotifications ? 'bg-[#E6F7F3] border-[#008985] text-[#008985]' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
-            title="Notifications & Clinical Alerts"
+            title="Notifications"
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="min-w-4 h-4 px-1 rounded-full bg-[#DE3B3B] text-white text-[9px] font-black absolute -top-1 -right-1 ring-2 ring-white flex items-center justify-center animate-pulse">
+              <span className="min-w-4 h-4 px-1 rounded-full bg-[#DE3B3B] text-white text-[9px] font-black absolute -top-1 -right-1 ring-2 ring-white flex items-center justify-center">
                 {unreadCount}
               </span>
             )}
           </button>
 
-          {/* NOTIFICATIONS POPOVER DROPDOWN */}
           {showNotifications && (
-            <div className="absolute right-0 mt-2.5 w-84 sm:w-96 bg-white rounded-3xl shadow-2xl border border-slate-100 py-3.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-              
-              {/* Header */}
-              <div className="px-4 pb-3 border-b border-slate-100 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-[#E6F7F3] text-[#008985] flex items-center justify-center font-bold">
-                    <Bell className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-xs text-slate-900 leading-tight">Notifications & Alerts</h3>
-                    <span className="text-[10px] text-slate-400">
-                      {unreadCount} unread update{unreadCount === 1 ? '' : 's'}
-                    </span>
-                  </div>
-                </div>
-
-                {unreadCount > 0 && (
-                  <button
-                    onClick={markAllAsRead}
-                    className="text-[11px] font-bold text-[#008985] hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <CheckCheck className="w-3.5 h-3.5" />
-                    <span>Mark all read</span>
-                  </button>
-                )}
+            <div className="absolute right-0 mt-2.5 w-80 bg-white rounded-3xl shadow-2xl border border-slate-100 py-3 z-50">
+              <div className="px-5 pb-2 border-b border-slate-100">
+                <h3 className="font-bold text-sm text-slate-900">Notifications</h3>
               </div>
-
-              {/* Filter Tabs */}
-              <div className="px-4 pt-2.5 pb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                <button
-                  onClick={() => setActiveFilter('all')}
-                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                    activeFilter === 'all'
-                      ? 'bg-[#013A40] text-white font-bold'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  All ({notifications.length})
-                </button>
-                <button
-                  onClick={() => setActiveFilter('missed')}
-                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
-                    activeFilter === 'missed'
-                      ? 'bg-[#013A40] text-white font-bold'
-                      : 'bg-amber-50 text-amber-800 hover:bg-amber-100 font-bold'
-                  }`}
-                >
-                  <Clock className="w-3 h-3 text-amber-600" />
-                  <span>Missed Meds ({notifications.filter((n) => n.type === 'missed_dose').length})</span>
-                </button>
-                <button
-                  onClick={() => setActiveFilter('doctor')}
-                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
-                    activeFilter === 'doctor'
-                      ? 'bg-[#013A40] text-white font-bold'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  <Stethoscope className="w-3 h-3 text-[#00A896]" />
-                  <span>Doctor Advice</span>
-                </button>
-                <button
-                  onClick={() => setActiveFilter('referral')}
-                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
-                    activeFilter === 'referral'
-                      ? 'bg-[#013A40] text-white font-bold'
-                      : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold'
-                  }`}
-                >
-                  <Stethoscope className="w-3 h-3 text-indigo-600" />
-                  <span>Referrals ({notifications.filter((n) => n.type === 'doctor_referral').length})</span>
-                </button>
-                <button
-                  onClick={() => setActiveFilter('refill')}
-                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
-                    activeFilter === 'refill'
-                      ? 'bg-[#013A40] text-white font-bold'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  <Pill className="w-3 h-3 text-rose-500" />
-                  <span>Refills</span>
-                </button>
-              </div>
-
-              {/* Notification Items List */}
-              <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 px-2">
-                {filteredNotifications.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-slate-400">
-                    No notifications in this category.
-                  </div>
+              <div className="max-h-96 overflow-y-auto">
+                {notifications.length === 0 ? (
+                  <p className="px-5 py-6 text-xs text-slate-500 text-center">You're all caught up.</p>
                 ) : (
-                  filteredNotifications.map((notif) => {
-                    const isRefill = notif.type === 'medication_refill';
-                    const isMissed = notif.type === 'missed_dose';
-                    const isReferral = notif.type === 'doctor_referral';
-
+                  notifications.map((n) => {
+                    const Icon = ICONS[n.type] || Bell;
+                    const unread = n.at.getTime() > seenAt;
                     return (
-                      <div
-                        key={notif.id}
-                        onClick={() => handleNotificationClick(notif)}
-                        className={`p-3 rounded-2xl transition-all cursor-pointer flex items-start gap-3 hover:bg-slate-50 my-1 ${
-                          notif.unread
-                            ? isMissed
-                              ? 'bg-amber-50/50 border-l-3 border-amber-500'
-                              : isReferral
-                              ? 'bg-indigo-50/60 border-l-3 border-indigo-600'
-                              : 'bg-[#F7FAF9] border-l-3 border-[#008985]'
-                            : ''
-                        }`}
+                      <button
+                        key={n.id}
+                        onClick={() => {
+                          toggleNotifications();
+                          navigate(n.to);
+                        }}
+                        className={`w-full text-left px-5 py-3 flex gap-3 hover:bg-slate-50 cursor-pointer ${unread ? 'bg-[#F0FAF9]' : ''}`}
                       >
-                        <div
-                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                            isMissed
-                              ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-300'
-                              : isRefill
-                              ? 'bg-rose-50 text-rose-600 ring-1 ring-rose-200'
-                              : isReferral
-                              ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-300'
-                              : 'bg-[#E6F7F3] text-[#008985] ring-1 ring-[#00A896]/30'
-                          }`}
-                        >
-                          {isMissed ? (
-                            <Clock className="w-4 h-4 text-amber-600" />
-                          ) : isRefill ? (
-                            <AlertTriangle className="w-4 h-4 text-rose-600" />
-                          ) : (
-                            <Stethoscope className={`w-4 h-4 ${isReferral ? 'text-indigo-600' : 'text-[#008985]'}`} />
+                        <Icon className="w-4 h-4 text-[#008985] shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900">{n.title}</div>
+                          {n.body && <div className="text-[11px] text-slate-600 line-clamp-2">{n.body}</div>}
+                          {(n.type === 'note' || n.type === 'declined' || n.type === 'request') && (
+                            <div className="text-[10px] text-slate-400 mt-0.5">{fmtWhen(n.at)}</div>
                           )}
                         </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-1">
-                            <span
-                              className={`text-[9px] font-bold px-2 py-0.5 rounded-md ${
-                                isMissed
-                                  ? 'bg-amber-100 text-amber-900 border border-amber-200'
-                                  : isRefill
-                                  ? 'bg-rose-100 text-rose-700'
-                                  : isReferral
-                                  ? 'bg-indigo-100 text-indigo-900 border border-indigo-200'
-                                  : 'bg-[#E6F7F3] text-[#008985]'
-                              }`}
-                            >
-                              {notif.memberName}
-                            </span>
-                            <span className="text-[10px] text-slate-400 shrink-0">{notif.time}</span>
-                          </div>
-
-                          <h4 className="text-xs font-bold text-slate-900 mt-1 leading-tight line-clamp-1">
-                            {notif.title}
-                          </h4>
-                          <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-2 leading-relaxed">
-                            {notif.detail}
-                          </p>
-
-                          <div className={`flex items-center justify-between pt-1.5 mt-1 border-t border-slate-100/70 text-[10px] font-bold ${
-                            isReferral ? 'text-indigo-700' : 'text-[#008985]'
-                          }`}>
-                            <span>
-                              {isMissed
-                                ? '⚠️ Review Regimen on Medication Tracker'
-                                : isRefill
-                                ? '⚡ Refill Medicine Stock'
-                                : isReferral
-                                ? '🏥 Consult Recommended Specialist in Directory'
-                                : '🩺 View Consultation Advice'}
-                            </span>
-                            <ChevronRight className="w-3 h-3" />
-                          </div>
-                        </div>
-                      </div>
+                      </button>
                     );
                   })
                 )}
               </div>
-
-              {/* Footer */}
-              <div className="px-4 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
-                <Link
-                  to="/doctors"
-                  onClick={() => setShowNotifications(false)}
-                  className="text-[#008985] font-bold hover:underline"
-                >
-                  Find Recommended Doctors →
-                </Link>
-                <Link
-                  to="/medications"
-                  onClick={() => setShowNotifications(false)}
-                  className="text-slate-500 hover:text-slate-800"
-                >
-                  All Medicines
-                </Link>
-              </div>
-
             </div>
           )}
         </div>
 
-        {/* Add Record Button matching screenshot */}
-        <button
-          onClick={() => {
-            if (onAddRecordClick) {
-              onAddRecordClick();
-            } else {
-              navigate('/medications');
-            }
-          }}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#013A40] hover:bg-[#024D55] text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Add Record</span>
-        </button>
+        {!isDoctor && (
+          <Link
+            to="/documents"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#013A40] hover:bg-[#024D55] text-white rounded-xl text-xs font-bold"
+          >
+            <Upload className="w-4 h-4" />
+            <span className="hidden sm:inline">Upload report</span>
+          </Link>
+        )}
 
-        {/* User Circular Avatar with dynamic initial & Interactive Profile Dropdown */}
         <div className="relative" ref={profileRef}>
           <button
             onClick={() => {
-              setShowProfileMenu((prev) => !prev);
+              setShowProfileMenu((p) => !p);
               setShowNotifications(false);
             }}
-            className="w-8 h-8 rounded-full bg-[#00A896] hover:bg-[#008985] text-white text-xs font-bold flex items-center justify-center shadow-xs cursor-pointer ring-2 ring-transparent hover:ring-[#00A896]/30 transition-all"
-            title={user?.name || 'CareCircle User Profile'}
+            className="w-8 h-8 rounded-full bg-[#00A896] hover:bg-[#008985] text-white text-xs font-bold flex items-center justify-center cursor-pointer"
+            title={user?.name || ''}
           >
-            {user?.name ? user.name.trim().charAt(0).toUpperCase() : 'S'}
+            {initial}
           </button>
-
-          {/* PROFILE DROPDOWN MENU */}
           {showProfileMenu && (
-            <div className="absolute right-0 mt-2.5 w-76 sm:w-84 bg-white rounded-3xl shadow-2xl border border-slate-100 py-3.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-              
-              {/* Profile Card Header */}
-              <div className="px-5 pb-3.5 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-[#013A40] text-white font-black text-base flex items-center justify-center shadow-xs shrink-0">
-                    {user?.name ? user.name.trim().charAt(0).toUpperCase() : 'S'}
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-sm text-slate-900 truncate">
-                      {user?.name || 'Siddharth Sharma'}
-                    </h3>
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-[#E6F7F3] text-[#008985] text-[10px] font-bold mt-0.5">
-                      {user?.role === 'doctor' ? 'Attending Physician' : 'Primary Family Caregiver'}
-                    </span>
-                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                      {user?.email || 'siddharth@carecircle.com'}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Household Info */}
-                <div className="mt-3 p-2.5 rounded-xl bg-[#F7FAF9] border border-slate-100 text-xs text-slate-600">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active Household</div>
-                  <div className="font-bold text-slate-800 text-xs mt-0.5">Sharma Family Health Circle</div>
-                  <div className="text-[10px] text-slate-500 mt-0.5">4 Members (Ramesh, Sarita, Siddharth, Aarav)</div>
-                </div>
+            <div className="absolute right-0 mt-2.5 w-72 bg-white rounded-3xl shadow-2xl border border-slate-100 py-3 z-50">
+              <div className="px-5 pb-3 border-b border-slate-100">
+                <h3 className="font-bold text-sm text-slate-900 truncate">{user?.name}</h3>
+                <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
+                <span className="inline-block px-2 py-0.5 rounded-full bg-[#E6F7F3] text-[#008985] text-[10px] font-bold mt-1">
+                  {isDoctor ? 'Doctor' : 'Family account'}
+                </span>
               </div>
-
-              {/* Quick Navigation Links */}
-              <div className="py-2 px-2 text-xs font-semibold text-slate-700">
-                <Link
-                  to="/members"
-                  onClick={() => setShowProfileMenu(false)}
-                  className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-50 transition-colors"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Users className="w-4 h-4 text-[#00A896]" />
-                    <span>Manage Family Profiles</span>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-                </Link>
-
-                <Link
-                  to="/medications"
-                  onClick={() => setShowProfileMenu(false)}
-                  className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-50 transition-colors"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Pill className="w-4 h-4 text-[#00A896]" />
-                    <span>Medications & Dosage Checklists</span>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-                </Link>
-
-                <Link
-                  to="/doctors"
-                  onClick={() => setShowProfileMenu(false)}
-                  className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-50 transition-colors"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Stethoscope className="w-4 h-4 text-[#00A896]" />
-                    <span>Verified Doctors Directory</span>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-                </Link>
-
-                <Link
-                  to="/emergency/EMG-RAMESH74"
-                  onClick={() => setShowProfileMenu(false)}
-                  className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-rose-50 text-rose-700 transition-colors"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Droplet className="w-4 h-4 text-rose-600" />
-                    <span>Emergency SOS Card (QR View)</span>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-rose-300" />
-                </Link>
-              </div>
-
-              {/* Sign Out Button */}
-              <div className="px-3 pt-2 border-t border-slate-100">
-                <button
-                  onClick={handleLogout}
-                  className="w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-700 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out / Switch Portal</span>
-                </button>
-              </div>
-
+              <button
+                onClick={handleLogout}
+                className="w-full text-left px-5 py-2.5 mt-1 text-xs font-bold text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" /> Sign out
+              </button>
             </div>
           )}
         </div>
-
       </div>
-
     </header>
   );
 }

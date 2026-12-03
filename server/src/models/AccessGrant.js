@@ -67,6 +67,9 @@ const accessGrantSchema = new mongoose.Schema({
     default: 'routine',
   },
   // If doctor rejects request
+  respondedAt: {
+    type: Date,
+  },
   rejectionReason: {
     type: String,
     trim: true,

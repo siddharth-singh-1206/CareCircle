@@ -22,20 +22,18 @@ class ErrorBoundary extends React.Component {
             <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
               ⚠️
             </div>
-            <h2 className="text-xl font-black text-slate-900">CareCircle View Notice</h2>
+            <h2 className="text-xl font-black text-slate-900">Something went wrong</h2>
             <p className="text-xs text-slate-500">
-              {this.state.error?.message || 'A temporary display exception occurred while loading this view.'}
+              {this.state.error?.message || 'This page could not be shown.'}
             </p>
             <div className="pt-2 flex justify-center gap-3">
               <button
                 onClick={() => {
-                  localStorage.removeItem('carecircle_family_consultations');
-                  localStorage.removeItem('carecircle_doctor_requests');
                   window.location.reload();
                 }}
                 className="px-4 py-2 bg-[#013A40] text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
               >
-                Reset Local Cache & Reload
+                Reload
               </button>
             </div>
           </div>
