@@ -89,6 +89,17 @@ npm run dev      # Starts Vite development server on http://localhost:5173
 
 ---
 
+## ✅ Tests
+
+```bash
+cd server
+npm test
+```
+
+Runs the API end to end (auth, family data isolation, medicines and doses, documents, doctor sharing, emergency page, member deletion) against a local MongoDB database named `carecircle_test`, which is wiped before and after. Use `TEST_MONGODB_URI` to point elsewhere; the name must end in `_test`.
+
+---
+
 ## 🚢 Running in Production
 
 The API serves the built React app, so one Node process on one port runs everything.

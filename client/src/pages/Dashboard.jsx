@@ -95,8 +95,8 @@ export default function Dashboard() {
     setDoseError('');
     try {
       await api.post(`/medications/${dose.medicationId}/log`, { date: localDate(), timeSlot: dose.slot, status });
-      const sch = await api.get('/medications/schedule/today', { params: { date: localDate() } });
-      setSchedule(sch.data.schedule || []);
+      // Reload everything a dose touches: the schedule and stock (refill alerts).
+      await load();
       window.dispatchEvent(new Event('carecircle:doses-changed'));
     } catch (err) {
       setDoseError(err.response?.data?.message || 'Could not update the dose. Try again.');
