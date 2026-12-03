@@ -1,5 +1,33 @@
 const express = require('express');
 const router = express.Router();
+
+const SLOTS = ['Morning', 'Afternoon', 'Evening', 'Night'];
+const LOG_STATUSES = ['taken', 'missed', 'skipped'];
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// The client sends its local calendar date; fall back to server date only if absent.
+const resolveDate = (value) => {
+  if (typeof value === 'string' && DATE_RE.test(value)) return value;
+  return new Date().toISOString().split('T')[0];
+};
+
+// Does this medication have doses due on the given YYYY-MM-DD date?
+const isDueOn = (med, dateStr) => {
+  if (med.frequency === 'As needed (SOS)') return false;
+  const day = new Date(`${dateStr}T00:00:00`);
+  const start = med.startDate ? new Date(med.startDate) : null;
+  const end = med.endDate ? new Date(med.endDate) : null;
+  if (start && day < new Date(start.toISOString().split('T')[0] + 'T00:00:00')) return false;
+  if (end && day > new Date(end.toISOString().split('T')[0] + 'T00:00:00')) return false;
+  if (med.frequency === 'Weekly' && start) return day.getDay() === start.getDay();
+  return true;
+};
+
+const sendError = (res, err) =>
+  res
+    .status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500)
+    .json({ success: false, message: err.message });
+
 const mongoose = require('mongoose');
 const Medication = require('../models/Medication');
 const Member = require('../models/Member');
@@ -23,7 +51,7 @@ router.get('/', protect, requireFamily, async (req, res) => {
     const medications = await Medication.find(filter).sort({ createdAt: -1 });
     res.status(200).json({ success: true, count: medications.length, medications });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -42,18 +70,13 @@ router.get('/schedule/today', protect, requireFamily, async (req, res) => {
     }
 
     const medications = await Medication.find(filter).populate('memberId', 'fullName relation avatar');
-    
-    // Format today as YYYY-MM-DD
-    const today = new Date().toISOString().split('T')[0];
+
+    const today = resolveDate(req.query.date);
 
     const schedule = [];
     medications.forEach((med) => {
-      // For each timing slot in the med, check if already taken today
-      const slots = med.timingSlots && med.timingSlots.length > 0 
-        ? med.timingSlots 
-        : [{ slot: 'Morning', time: '08:00' }];
-
-      slots.forEach((slotItem) => {
+      if (!isDueOn(med, today)) return;
+      (med.timingSlots || []).forEach((slotItem) => {
         const log = med.logs.find(
           (l) => l.date === today && l.timeSlot === slotItem.slot
         );
@@ -67,6 +90,7 @@ router.get('/schedule/today', protect, requireFamily, async (req, res) => {
           slot: slotItem.slot,
           time: slotItem.time || '',
           member: med.memberId,
+          stockLeft: med.stockLeft,
           status: log ? log.status : 'pending',
           takenAt: log ? log.takenAt : null,
         });
@@ -85,7 +109,7 @@ router.get('/schedule/today', protect, requireFamily, async (req, res) => {
       schedule,
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -117,25 +141,30 @@ router.post('/', protect, requireFamily, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot add medications to another family' });
     }
 
+    const slots = Array.isArray(timingSlots) ? timingSlots.filter((t) => t && SLOTS.includes(t.slot)) : [];
+    if (frequency !== 'As needed (SOS)' && slots.length === 0) {
+      return res.status(400).json({ success: false, message: 'Choose at least one time of day for this medicine' });
+    }
+
     const medication = await Medication.create({
       memberId,
       familyId: member.familyId,
       medicineName,
       dosage,
       frequency,
-      timingSlots: timingSlots || [{ slot: 'Morning', time: '08:00' }],
-      foodRelation: foodRelation || 'After Meal',
+      timingSlots: frequency === 'As needed (SOS)' ? [] : slots,
+      foodRelation: foodRelation || 'Anytime',
       purpose,
       prescribedBy,
       startDate: startDate || Date.now(),
       endDate,
-      stockLeft: stockLeft !== undefined ? stockLeft : 30,
+      stockLeft: stockLeft === undefined || stockLeft === null || stockLeft === '' ? null : stockLeft,
       isActive: true,
     });
 
     res.status(201).json({ success: true, medication });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -144,7 +173,14 @@ router.post('/', protect, requireFamily, async (req, res) => {
 router.post('/:id/log', protect, requireFamily, async (req, res) => {
   try {
     const { date, timeSlot, status } = req.body;
-    const medDate = date || new Date().toISOString().split('T')[0];
+    if (!SLOTS.includes(timeSlot)) {
+      return res.status(400).json({ success: false, message: 'Invalid time slot' });
+    }
+    const newStatus = status || 'taken';
+    if (!LOG_STATUSES.includes(newStatus)) {
+      return res.status(400).json({ success: false, message: 'Invalid dose status' });
+    }
+    const medDate = resolveDate(date);
 
     const medication = await Medication.findById(req.params.id);
     if (!medication) {
@@ -153,34 +189,31 @@ router.post('/:id/log', protect, requireFamily, async (req, res) => {
 
     // Tenancy check
     if (!isSameFamily(req, medication.familyId)) {
-      return res.status(403).json({ success: false, message: 'Forbidden: You cannot modify another family\'s medication' });
+      return res.status(403).json({ success: false, message: "Forbidden: You cannot modify another family's medication" });
     }
 
-    // Check if a log already exists for this date and timeSlot
-    const existingIndex = medication.logs.findIndex(
-      (l) => l.date === medDate && l.timeSlot === timeSlot
-    );
+    // One log per date + slot: re-logging changes the status instead of adding a dose.
+    const existing = medication.logs.find((l) => l.date === medDate && l.timeSlot === timeSlot);
+    const wasTaken = existing ? existing.status === 'taken' : false;
+    const isTaken = newStatus === 'taken';
 
-    if (existingIndex > -1) {
-      medication.logs[existingIndex].status = status || 'taken';
-      medication.logs[existingIndex].takenAt = new Date();
+    if (existing) {
+      existing.status = newStatus;
+      existing.takenAt = new Date();
     } else {
-      medication.logs.push({
-        date: medDate,
-        timeSlot,
-        status: status || 'taken',
-        takenAt: new Date(),
-      });
-      // Deduct stock if taken
-      if (status === 'taken' && medication.stockLeft > 0) {
-        medication.stockLeft -= 1;
-      }
+      medication.logs.push({ date: medDate, timeSlot, status: newStatus, takenAt: new Date() });
+    }
+
+    // Stock follows the change in taken state (only when stock is tracked).
+    if (typeof medication.stockLeft === 'number') {
+      if (isTaken && !wasTaken) medication.stockLeft = Math.max(0, medication.stockLeft - 1);
+      if (!isTaken && wasTaken) medication.stockLeft += 1;
     }
 
     await medication.save();
     res.status(200).json({ success: true, medication });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -225,7 +258,7 @@ router.put('/:id', protect, requireFamily, async (req, res) => {
 
     res.status(200).json({ success: true, medication });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -246,7 +279,7 @@ router.delete('/:id', protect, requireFamily, async (req, res) => {
     await Medication.findByIdAndDelete(req.params.id);
     res.status(200).json({ success: true, message: 'Medication deleted' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    sendError(res, err);
   }
 });
 

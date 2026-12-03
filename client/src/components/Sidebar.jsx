@@ -1,5 +1,6 @@
-import React from 'react';
-import { NavLink, Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
+import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import {
   LayoutDashboard,
@@ -45,17 +46,29 @@ export default function Sidebar() {
     }
   })();
 
-  const dueDosesCount = (() => {
-    try {
-      const savedDoses = JSON.parse(localStorage.getItem('carecircle_member_doses') || '{}');
-      return Object.values(savedDoses).reduce((total, doseArr) => {
-        if (!Array.isArray(doseArr)) return total;
-        return total + doseArr.filter((d) => d.status === 'pending').length;
-      }, 0);
-    } catch (e) {
-      return 0;
-    }
-  })();
+  // Pending doses today, from the server; refreshed on each navigation.
+  const location = useLocation();
+  const [dueDosesCount, setDueDosesCount] = useState(0);
+  useEffect(() => {
+    if (!user || isDoctor) return;
+    let cancelled = false;
+    const refresh = () =>
+      api
+        .get('/medications/schedule/today', { params: { date: new Date().toLocaleDateString('en-CA') } })
+        .then((res) => {
+          if (!cancelled) setDueDosesCount((res.data.schedule || []).filter((d) => d.status === 'pending').length);
+        })
+        .catch(() => {
+          if (!cancelled) setDueDosesCount(0);
+        });
+    refresh();
+    // Pages that change doses announce it so the badge stays current.
+    window.addEventListener('carecircle:doses-changed', refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('carecircle:doses-changed', refresh);
+    };
+  }, [user, isDoctor, location.pathname]);
 
   const familyNavItems = [
     { name: 'Dashboard', to: '/', icon: LayoutDashboard },
