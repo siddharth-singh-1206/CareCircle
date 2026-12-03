@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   X,
@@ -12,6 +12,8 @@ import {
   FileText,
   User,
   Printer,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import api from '../services/api';
 
@@ -50,22 +52,148 @@ const initials = (name = '') =>
     .map((p) => p[0].toUpperCase())
     .join('') || '?';
 
-const Section = ({ icon: Icon, iconClass, title, right, children }) => (
+const Section = ({ icon: Icon, iconClass, title, right, onAdd, addLabel, children }) => (
   <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-3">
     <div className="flex items-center justify-between pb-2 border-b border-slate-100">
       <div className="flex items-center gap-2">
         <Icon className={`w-4 h-4 ${iconClass}`} />
         <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">{title}</h3>
       </div>
-      {right}
+      <div className="flex items-center gap-2">
+        {right}
+        {onAdd && (
+          <button
+            type="button"
+            onClick={onAdd}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E6F7F3] hover:bg-[#D5F2E9] text-[#008985] text-[11px] font-bold cursor-pointer print:hidden"
+          >
+            <Plus className="w-3 h-3" />
+            <span>{addLabel || 'Add'}</span>
+          </button>
+        )}
+      </div>
     </div>
     {children}
   </div>
 );
 
+const DeleteBtn = ({ onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    title="Delete"
+    className="p-1 rounded-md text-slate-300 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0 print:hidden"
+  >
+    <Trash2 className="w-3.5 h-3.5" />
+  </button>
+);
+
+const fieldCls =
+  'w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#008985]';
+
+const RECORD_LABEL = {
+  allergy: 'allergy',
+  chronic_condition: 'condition',
+  vital: 'vitals reading',
+  surgery: 'surgery / past treatment',
+};
+
+// Inline form for one health record type.
+function RecordForm({ type, onSave, onCancel, saving, error }) {
+  const [f, setF] = useState({ title: '', severity: 'High', diagnosedDate: '', notes: '', systolicBP: '', diastolicBP: '', sugarLevel: '', pulseRate: '', spO2: '', weightKg: '' });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const today = new Date().toISOString().slice(0, 10);
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (type === 'vital') {
+      const nums = {};
+      ['systolicBP', 'diastolicBP', 'sugarLevel', 'pulseRate', 'spO2', 'weightKg'].forEach((k) => {
+        if (f[k] !== '') nums[k] = Number(f[k]);
+      });
+      onSave({ type, title: 'Vitals reading', vitalData: nums, notes: f.notes.trim() });
+      return;
+    }
+    const body = { type, title: f.title.trim(), notes: f.notes.trim() };
+    if (type === 'allergy') body.severity = f.severity;
+    if (f.diagnosedDate) body.diagnosedDate = f.diagnosedDate;
+    onSave(body);
+  };
+
+  const vitalEmpty = type === 'vital' && ['systolicBP', 'diastolicBP', 'sugarLevel', 'pulseRate', 'spO2', 'weightKg'].every((k) => f[k] === '');
+  const bpHalf = type === 'vital' && (f.systolicBP === '') !== (f.diastolicBP === '');
+
+  return (
+    <form onSubmit={submit} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 print:hidden">
+      {type !== 'vital' && (
+        <input
+          className={fieldCls}
+          required
+          maxLength={120}
+          placeholder={type === 'allergy' ? 'Allergic to (e.g. Penicillin, peanuts)' : type === 'surgery' ? 'Surgery or treatment (e.g. Appendectomy)' : 'Condition (e.g. Type 2 diabetes)'}
+          value={f.title}
+          onChange={set('title')}
+        />
+      )}
+      {type === 'allergy' && (
+        <select className={fieldCls} value={f.severity} onChange={set('severity')}>
+          <option value="Critical">Critical – life-threatening (anaphylaxis)</option>
+          <option value="High">High – serious reaction</option>
+          <option value="Medium">Medium – moderate reaction</option>
+          <option value="Low">Low – mild reaction</option>
+        </select>
+      )}
+      {(type === 'chronic_condition' || type === 'surgery') && (
+        <label className="block text-[11px] text-slate-500">
+          {type === 'surgery' ? 'Date (optional)' : 'Diagnosed on (optional)'}
+          <input type="date" max={today} className={fieldCls} value={f.diagnosedDate} onChange={set('diagnosedDate')} />
+        </label>
+      )}
+      {type === 'vital' && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {[
+            ['systolicBP', 'BP systolic', 50, 260],
+            ['diastolicBP', 'BP diastolic', 30, 160],
+            ['sugarLevel', 'Sugar (mg/dL)', 20, 700],
+            ['pulseRate', 'Pulse (bpm)', 20, 250],
+            ['spO2', 'SpO2 (%)', 50, 100],
+            ['weightKg', 'Weight (kg)', 1, 400],
+          ].map(([k, label, min, max]) => (
+            <label key={k} className="block text-[11px] text-slate-500">
+              {label}
+              <input type="number" step="any" min={min} max={max} className={fieldCls} value={f[k]} onChange={set(k)} />
+            </label>
+          ))}
+        </div>
+      )}
+      <input
+        className={fieldCls}
+        maxLength={500}
+        placeholder={type === 'allergy' ? 'Reaction (optional)' : 'Notes (optional)'}
+        value={f.notes}
+        onChange={set('notes')}
+      />
+      {bpHalf && <p className="text-[11px] text-amber-700">Enter both blood pressure numbers.</p>}
+      {error && <p className="text-[11px] text-rose-700 font-semibold">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onCancel} className="px-3 py-1.5 text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={saving || vitalEmpty || bpHalf}
+          className="px-3.5 py-1.5 rounded-lg bg-[#013A40] hover:bg-[#024D55] disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
+        >
+          {saving ? 'Saving…' : `Save ${RECORD_LABEL[type]}`}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 const Empty = ({ children }) => <p className="text-xs text-slate-500 italic">{children}</p>;
 
-export default function MemberHealthModal({ isOpen, onClose, member, onSelectDashboardMember }) {
+export default function MemberHealthModal({ isOpen, onClose, member, onSelectDashboardMember, onChanged }) {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [notes, setNotes] = useState([]);
@@ -74,8 +202,27 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
 
   const memberId = member && typeof member === 'object' ? String(member._id || '') : '';
 
+  const [adding, setAdding] = useState(null); // record type being added
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const load = useCallback(async () => {
+    const [profileRes, sharesRes] = await Promise.all([
+      api.get(`/members/${memberId}`),
+      api.get('/shares').catch(() => ({ data: { grants: [] } })),
+    ]);
+    setData(profileRes.data);
+    setNotes(
+      (sharesRes.data.grants || [])
+        .filter((g) => String(g.memberId?._id || g.memberId) === memberId)
+        .flatMap((g) => (g.doctorNotes || []).map((n) => ({ ...n, grantDoctor: g.doctorName })))
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    );
+  }, [memberId]);
+
   useEffect(() => {
     if (!isOpen || !memberId) return;
+    setAdding(null);
     if (!isObjectId(memberId)) {
       setData(null);
       setError('This profile has not been saved to your account yet.');
@@ -84,16 +231,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
     let cancelled = false;
     setLoading(true);
     setError('');
-    Promise.all([api.get(`/members/${memberId}`), api.get('/shares').catch(() => ({ data: { grants: [] } }))])
-      .then(([profileRes, sharesRes]) => {
-        if (cancelled) return;
-        setData(profileRes.data);
-        const memberNotes = (sharesRes.data.grants || [])
-          .filter((g) => String(g.memberId?._id || g.memberId) === memberId)
-          .flatMap((g) => (g.doctorNotes || []).map((n) => ({ ...n, grantDoctor: g.doctorName })))
-          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        setNotes(memberNotes);
-      })
+    load()
       .catch((err) => {
         if (cancelled) return;
         setData(null);
@@ -105,7 +243,43 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
     return () => {
       cancelled = true;
     };
-  }, [isOpen, memberId]);
+  }, [isOpen, memberId, load]);
+
+  const startAdding = (type) => {
+    setFormError('');
+    setAdding(type);
+  };
+
+  const saveRecord = async (body) => {
+    setSaving(true);
+    setFormError('');
+    try {
+      await api.post('/records', { ...body, memberId });
+      setAdding(null);
+      await load();
+      if (onChanged) onChanged();
+    } catch (err) {
+      setFormError(err.response?.data?.message || 'Could not save. Check your connection and try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteRecord = async (record, label) => {
+    if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return;
+    try {
+      await api.delete(`/records/${record._id}`);
+      await load();
+      if (onChanged) onChanged();
+    } catch (err) {
+      window.alert(err.response?.data?.message || 'Could not delete. Please try again.');
+    }
+  };
+
+  const formFor = (type) =>
+    adding === type ? (
+      <RecordForm type={type} saving={saving} error={formError} onSave={saveRecord} onCancel={() => setAdding(null)} />
+    ) : null;
 
   if (!isOpen || !member) return null;
 
@@ -294,20 +468,24 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
               </Section>
 
               {/* Allergies */}
-              <Section icon={AlertTriangle} iconClass="text-rose-500" title="Allergies">
+              <Section icon={AlertTriangle} iconClass="text-rose-500" title="Allergies" onAdd={() => startAdding('allergy')}>
+                {formFor('allergy')}
                 {allergies.length > 0 ? (
                   <div className="space-y-2">
                     {allergies.map((a) => (
                       <div key={a._id} className="p-3 rounded-xl border border-slate-200 bg-white space-y-1">
                         <div className="flex items-center justify-between gap-2">
                           <strong className="text-xs font-bold text-slate-900">{a.title}</strong>
-                          <span
-                            className={`px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider border ${
-                              SEVERITY_BADGE[a.severity] || SEVERITY_BADGE.Low
-                            }`}
-                          >
-                            {a.severity}
-                          </span>
+                          <div className="flex items-center gap-1">
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider border ${
+                                SEVERITY_BADGE[a.severity] || SEVERITY_BADGE.Low
+                              }`}
+                            >
+                              {a.severity}
+                            </span>
+                            <DeleteBtn onClick={() => deleteRecord(a, a.title)} />
+                          </div>
                         </div>
                         {a.notes && <p className="text-[11px] text-slate-600 leading-relaxed">{a.notes}</p>}
                       </div>
@@ -319,12 +497,33 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
               </Section>
 
               {/* Conditions & vitals */}
-              <Section icon={Activity} iconClass="text-[#028090]" title="Conditions & latest vitals">
+              <Section
+                icon={Activity}
+                iconClass="text-[#028090]"
+                title="Conditions & latest vitals"
+                right={
+                  <button
+                    type="button"
+                    onClick={() => startAdding('vital')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer print:hidden"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Vitals</span>
+                  </button>
+                }
+                onAdd={() => startAdding('chronic_condition')}
+                addLabel="Condition"
+              >
+                {formFor('chronic_condition')}
+                {formFor('vital')}
                 {conditions.length > 0 ? (
                   <div className="space-y-2">
                     {conditions.map((c) => (
                       <div key={c._id} className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 text-xs">
-                        <strong className="text-slate-900 font-bold block">{c.title}</strong>
+                        <div className="flex items-center justify-between gap-2">
+                          <strong className="text-slate-900 font-bold block">{c.title}</strong>
+                          <DeleteBtn onClick={() => deleteRecord(c, c.title)} />
+                        </div>
                         <span className="text-slate-500 text-[11px]">
                           {c.diagnosedDate ? `Diagnosed ${fmtDate(c.diagnosedDate)}` : ''}
                           {c.isOngoing === false ? ' • Resolved' : ''}
@@ -368,9 +567,12 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                         <strong>{latestVital.weightKg} kg</strong>
                       </div>
                     )}
-                    <div className="p-2.5 rounded-lg bg-slate-50">
-                      <span className="text-slate-400 block text-[10px]">Recorded</span>
-                      <strong>{fmtDate(vitals[0].createdAt)}</strong>
+                    <div className="p-2.5 rounded-lg bg-slate-50 flex items-start justify-between gap-1">
+                      <div>
+                        <span className="text-slate-400 block text-[10px]">Recorded</span>
+                        <strong>{fmtDate(vitals[0].createdAt)}</strong>
+                      </div>
+                      <DeleteBtn onClick={() => deleteRecord(vitals[0], 'this vitals reading')} />
                     </div>
                   </div>
                 ) : (
@@ -379,7 +581,8 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
               </Section>
 
               {/* History */}
-              <Section icon={History} iconClass="text-[#013A40]" title="Surgeries & past treatments">
+              <Section icon={History} iconClass="text-[#013A40]" title="Surgeries & past treatments" onAdd={() => startAdding('surgery')}>
+                {formFor('surgery')}
                 {surgeries.length > 0 ? (
                   <div className="space-y-2">
                     {surgeries.map((sx) => (
@@ -391,11 +594,14 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                           <strong className="text-slate-900 font-bold block">{sx.title}</strong>
                           {sx.notes && <span className="text-slate-500 text-[11px]">{sx.notes}</span>}
                         </div>
-                        {sx.diagnosedDate && (
-                          <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-[10px] font-bold font-mono shrink-0">
-                            {new Date(sx.diagnosedDate).getFullYear()}
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1 shrink-0">
+                          {sx.diagnosedDate && (
+                            <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-[10px] font-bold font-mono">
+                              {new Date(sx.diagnosedDate).getFullYear()}
+                            </span>
+                          )}
+                          <DeleteBtn onClick={() => deleteRecord(sx, sx.title)} />
+                        </div>
                       </div>
                     ))}
                   </div>

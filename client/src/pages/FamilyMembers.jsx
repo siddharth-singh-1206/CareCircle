@@ -611,6 +611,7 @@ export default function FamilyMembers() {
         isOpen={Boolean(selectedDossierMember)}
         onClose={() => setSelectedDossierMember(null)}
         member={selectedDossierMember}
+        onChanged={loadSummaries}
       />
     </div>
   );

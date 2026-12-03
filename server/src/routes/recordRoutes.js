@@ -26,7 +26,7 @@ router.get('/', protect, requireFamily, async (req, res) => {
     const records = await HealthRecord.find(filter).sort({ createdAt: -1 });
     res.status(200).json({ success: true, count: records.length, records });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 
@@ -52,7 +52,7 @@ router.post('/', protect, requireFamily, async (req, res) => {
       type,
       title,
       severity,
-      diagnosedDate: diagnosedDate || Date.now(),
+      diagnosedDate: diagnosedDate || undefined,
       notes,
       vitalData,
       vaccineData,
@@ -61,7 +61,7 @@ router.post('/', protect, requireFamily, async (req, res) => {
 
     res.status(201).json({ success: true, record });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 
@@ -103,7 +103,7 @@ router.put('/:id', protect, requireFamily, async (req, res) => {
 
     res.status(200).json({ success: true, record });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 
@@ -124,7 +124,7 @@ router.delete('/:id', protect, requireFamily, async (req, res) => {
     await HealthRecord.findByIdAndDelete(req.params.id);
     res.status(200).json({ success: true, message: 'Record deleted' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 
