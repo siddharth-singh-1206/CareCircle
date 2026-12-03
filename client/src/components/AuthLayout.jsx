@@ -1,5 +1,6 @@
 import React from 'react';
-import { HeartPulse, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
+import Logo from './Logo';
 
 // The circle: family members (each in their own colour, as in the app) around
 // the person who looks after them.
@@ -44,12 +45,7 @@ export default function AuthLayout({ children }) {
   return (
     <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <aside className="hidden lg:flex flex-col justify-between bg-brand-900 text-white p-10 xl:p-14">
-        <div className="flex items-center gap-3">
-          <span className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center">
-            <HeartPulse className="w-5 h-5" />
-          </span>
-          <span className="text-xl font-bold tracking-tight">CareCircle</span>
-        </div>
+        <Logo onDark />
 
         <div className="space-y-8 max-w-md">
           <CircleArt />

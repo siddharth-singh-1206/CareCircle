@@ -22,6 +22,7 @@ import SeverityLabel from '../components/SeverityLabel';
 import useModal from '../hooks/useModal';
 import usePageTitle from '../hooks/usePageTitle';
 import MemberAvatar from '../components/MemberAvatar';
+import Logo from '../components/Logo';
 
 // Allergy severity order, most dangerous first.
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
@@ -142,7 +143,7 @@ export default function EmergencyView() {
               <span>Back to dashboard</span>
             </Link>
           ) : (
-            <span className="text-base font-bold text-brand-900">CareCircle</span>
+            <Logo />
           )}
 
           <div className="hidden sm:flex items-center gap-2">
