@@ -117,50 +117,11 @@ router.post('/register', authLimiter, async (req, res) => {
 
 // @route   GET /api/auth/doctors
 // @desc    Get all verified registered doctors with specialty and hospital affiliation
-router.get('/doctors', async (req, res) => {
+router.get('/doctors', protect, async (req, res) => {
   try {
-    let doctors = await User.find({ role: 'doctor' }).select(
-      'name email phone specialization hospital registrationNumber'
-    );
-
-    // If database has no doctors yet, return default verified registered doctors
-    if (!doctors || doctors.length === 0) {
-      doctors = [
-        {
-          _id: 'doc-mehta-01',
-          name: 'Dr. Arvind Mehta',
-          email: 'dr.mehta@apollo.com',
-          specialization: 'Cardiology (Senior Consultant)',
-          hospital: 'Apollo Heart & Vascular Institute, Mathura',
-          registrationNumber: 'MCI-CARD-99214',
-        },
-        {
-          _id: 'doc-khanna-02',
-          name: 'Dr. Rajesh Khanna',
-          email: 'drkhanna@rainbowhospitals.com',
-          specialization: 'Pediatrics & Neonatology',
-          hospital: 'Rainbow Children’s Superspecialty Clinic',
-          registrationNumber: 'MCI-PED-45812',
-        },
-        {
-          _id: 'doc-rao-03',
-          name: 'Dr. Sunita Rao',
-          email: 'dr.sunita.rao@metrocare.com',
-          specialization: 'Rheumatology & Autoimmune Care',
-          hospital: 'Metro Centre for Joint & Bone Diseases',
-          registrationNumber: 'MCI-RHEUM-31290',
-        },
-        {
-          _id: 'doc-verma-04',
-          name: 'Dr. R. K. Verma',
-          email: 'dr.verma@citychest.org',
-          specialization: 'Pulmonology & Respiratory Medicine',
-          hospital: 'City Chest & Allergy Institute',
-          registrationNumber: 'MCI-PULM-78210',
-        },
-      ];
-    }
-
+    const doctors = await User.find({ role: 'doctor' })
+      .select('name email specialization hospital registrationNumber')
+      .sort({ name: 1 });
     res.status(200).json({ success: true, doctors });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

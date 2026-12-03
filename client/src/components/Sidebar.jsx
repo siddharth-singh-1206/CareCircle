@@ -19,33 +19,8 @@ export default function Sidebar() {
   const navigate = useNavigate();
   const isDoctor = user?.role === 'doctor';
 
-  // Check for pending review messages
-  const hasPendingFamilyReview = (() => {
-    try {
-      const famGrants = JSON.parse(localStorage.getItem('carecircle_family_consultations') || '[]');
-      return Array.isArray(famGrants) && famGrants.some((g) =>
-        g.status === 'active' &&
-        Array.isArray(g.doctorNotes) &&
-        g.doctorNotes.some((n) => n.sender !== 'family' && n.status !== 'acknowledged')
-      );
-    } catch (e) {
-      return false;
-    }
-  })();
-
-  const hasPendingDoctorReview = (() => {
-    try {
-      const docReqs = JSON.parse(localStorage.getItem('carecircle_doctor_requests') || '[]');
-      return Array.isArray(docReqs) && docReqs.some((r) =>
-        r.status === 'pending' ||
-        (Array.isArray(r.doctorNotes) &&
-          r.doctorNotes.some((n) => n.sender === 'family' && n.status === 'pending_doctor_review'))
-      );
-    } catch (e) {
-      return false;
-    }
-  })();
-
+  // Doctor: requests waiting for an answer. Family: shares that are active or awaiting a doctor.
+  const [shareCount, setShareCount] = useState(0);
   // Pending doses today, from the server; refreshed on each navigation.
   const location = useLocation();
   const [dueDosesCount, setDueDosesCount] = useState(0);
@@ -70,6 +45,29 @@ export default function Sidebar() {
     };
   }, [user, isDoctor, location.pathname]);
 
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    const refresh = () =>
+      (isDoctor ? api.get('/shares/doctor/all-requests') : api.get('/shares'))
+        .then((res) => {
+          if (cancelled) return;
+          const now = new Date();
+          const list = isDoctor ? res.data.requests || [] : res.data.grants || [];
+          const wanted = isDoctor ? ['pending'] : ['pending', 'active'];
+          setShareCount(list.filter((g) => wanted.includes(g.status) && new Date(g.expiresAt) > now).length);
+        })
+        .catch(() => {
+          if (!cancelled) setShareCount(0);
+        });
+    refresh();
+    window.addEventListener('carecircle:shares-changed', refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('carecircle:shares-changed', refresh);
+    };
+  }, [user, isDoctor, location.pathname, location.search]);
+
   const familyNavItems = [
     { name: 'Dashboard', to: '/', icon: LayoutDashboard },
     {
@@ -86,6 +84,12 @@ export default function Sidebar() {
     },
     { name: 'Documents', to: '/documents', icon: Folder },
     {
+      name: 'Doctor Sharing',
+      to: '/doctor-sharing',
+      icon: Share2,
+      badge: shareCount > 0 ? String(shareCount) : '',
+    },
+    {
       name: 'Find Doctors',
       to: '/doctors',
       icon: Stethoscope,
@@ -93,22 +97,29 @@ export default function Sidebar() {
   ];
 
   const doctorNavItems = [
-    { name: 'My Patients', to: '/doctor', icon: Users },
     {
       name: 'Patient Requests',
-      to: '/doctor?tab=requests',
+      to: '/doctor',
       icon: HeartPulse,
-      badge: hasPendingDoctorReview ? 'Pending' : '',
+      badge: shareCount > 0 ? `${shareCount} new` : '',
     },
   ];
 
   const navItems = isDoctor ? doctorNavItems : familyNavItems;
 
-  const primaryMember = (members && members.length > 0) ? members[0] : null;
-  const emergencyCode = primaryMember?.emergencyCode || 'EMG-RAMESH74';
-  const userName = isDoctor
-    ? (user?.name || 'Dr. Arvind Mehta')
-    : (user?.name || 'Siddharth Sharma');
+  const primaryMember = members && members.length > 0 ? members[0] : null;
+  const emergencyReady = Boolean(primaryMember?.emergencyCode && primaryMember?.isEmergencyEnabled !== false);
+  const userName = user?.name || '';
+  const initials = userName
+    .replace(/^Dr\.?\s*/i, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
+  const subtitle = isDoctor
+    ? [user?.specialization, user?.hospital].filter(Boolean).join(' • ')
+    : 'Family account';
 
   return (
     <aside className="w-60 bg-[#013A40] text-white h-screen sticky top-0 flex flex-col justify-between select-none z-30 shrink-0">
@@ -168,7 +179,7 @@ export default function Sidebar() {
         {/* If Family: Emergency SOS Button. If Doctor: Clinical On-Duty Badge */}
         {!isDoctor ? (
           <Link
-            to={`/emergency/${emergencyCode}`}
+            to={emergencyReady ? `/emergency/${primaryMember.emergencyCode}` : '/members'}
             className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#DE3B3B] hover:bg-[#C93030] text-white text-xs font-bold transition-all shadow-xs"
           >
             <div className="flex items-center gap-2">
@@ -176,31 +187,23 @@ export default function Sidebar() {
               <span className="font-bold text-white tracking-wide">Emergency</span>
             </div>
             <span className="bg-white/95 text-[#DE3B3B] text-[9px] font-black uppercase px-2 py-0.5 rounded-md shadow-xs">
-              READY
+              {emergencyReady ? 'READY' : 'SET UP'}
             </span>
           </Link>
-        ) : (
-          <div className="px-3.5 py-2 rounded-xl bg-[#024D55]/60 text-emerald-300 text-[11px] font-bold flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              On Clinical Duty
-            </span>
-            <span className="text-[10px] uppercase tracking-wider text-slate-300">EMR Active</span>
-          </div>
-        )}
+        ) : null}
 
         {/* User Profile Strip */}
         <div className="flex items-center justify-between pt-1 px-1">
           <div className="flex items-center gap-2.5 truncate">
             <div className="w-8 h-8 rounded-full bg-[#00A896] text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">
-              {isDoctor ? 'AM' : 'S'}
+              {initials || '?'}
             </div>
             <div className="truncate">
               <div className="text-xs font-bold text-white truncate leading-tight">
                 {userName}
               </div>
               <div className="text-[10px] text-[#86BCB9] truncate font-medium">
-                {isDoctor ? 'Cardiologist • Apollo' : 'Primary Caregiver'}
+                {subtitle}
               </div>
             </div>
           </div>

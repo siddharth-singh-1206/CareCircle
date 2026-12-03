@@ -7,6 +7,9 @@ const HealthRecord = require('../models/HealthRecord');
 const Medication = require('../models/Medication');
 const Document = require('../models/Document');
 const mongoose = require('mongoose');
+const path = require('path');
+const fs = require('fs');
+const User = require('../models/User');
 const { protect, requireFamily, requireDoctor, isSameFamily } = require('../middleware/auth');
 
 // @route   POST /api/shares
@@ -47,35 +50,53 @@ router.post('/', protect, requireFamily, async (req, res) => {
       }
     }
 
-    const { token, passcode } = AccessGrant.generateAccessCredentials();
+    if (typeof doctorName !== 'string' || !doctorName.trim()) {
+      return res.status(400).json({ success: false, message: "Please enter the doctor's name" });
+    }
+    const email = typeof doctorEmail === 'string' ? doctorEmail.trim().toLowerCase() : '';
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, message: 'Doctor email is not valid' });
+    }
+    const allowedCats = AccessGrant.schema.path('permittedCategories').caster.enumValues;
+    const cats = Array.isArray(permittedCategories) ? permittedCategories.filter((c) => allowedCats.includes(c)) : [];
+    if (cats.length === 0) {
+      return res.status(400).json({ success: false, message: 'Choose at least one type of information to share' });
+    }
 
-    const hours = Number(validityHours) || 48; // default 48 hours
+    // Validity: 1 hour to 30 days.
+    const hours = Math.min(Math.max(Number(validityHours) || 48, 1), 720);
     const expiresAt = new Date(Date.now() + hours * 60 * 60 * 1000);
+
+    // A doctor with a CareCircle account accepts in their dashboard (pending).
+    // Any other doctor gets a private link that works right away (active).
+    const doctorAccount = email ? await User.findOne({ email, role: 'doctor' }).select('_id') : null;
+
+    const { token, passcode } = AccessGrant.generateAccessCredentials();
 
     const grant = await AccessGrant.create({
       familyId: member.familyId,
       memberId,
       grantedBy: req.user._id,
-      doctorName,
-      doctorEmail: doctorEmail || '',
+      doctorName: doctorName.trim(),
+      doctorEmail: email,
       accessToken: token,
       accessPasscode: passcode,
-      permittedCategories: permittedCategories && permittedCategories.length > 0 
-        ? permittedCategories 
-        : ['overview', 'medications', 'allergies', 'prescriptions'],
+      permittedCategories: cats.includes('overview') ? cats : ['overview', ...cats],
       permittedDocuments: docIds,
-      chiefComplaint: chiefComplaint || '',
-      urgency: urgency || 'routine',
+      chiefComplaint: typeof chiefComplaint === 'string' ? chiefComplaint.trim().slice(0, 2000) : '',
+      urgency: ['routine', 'urgent', 'follow_up'].includes(urgency) ? urgency : 'routine',
       expiresAt,
-      status: 'pending', // Starts as pending doctor triage and acceptance
+      status: doctorAccount ? 'pending' : 'active',
     });
 
     res.status(201).json({
       success: true,
       grant,
       shareUrl: `/doctor-access/${token}`,
-      passcode,
-      message: 'Consultation request sent to doctor. Status: Pending Acceptance.',
+      doctorHasAccount: Boolean(doctorAccount),
+      message: doctorAccount
+        ? 'Request sent. The doctor will see it in their CareCircle dashboard.'
+        : 'Access link created. Send it to the doctor.',
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -144,8 +165,9 @@ router.get('/doctor/all-requests', protect, requireDoctor, async (req, res) => {
     };
 
     const requests = await AccessGrant.find(query)
-      .populate('memberId')
-      .populate('permittedDocuments')
+      .select('-accessPasscode -accessLog')
+      .populate('memberId', 'fullName relation gender dateOfBirth bloodGroup')
+      .populate('permittedDocuments', 'title category recordDate')
       .populate('grantedBy', 'name email phone')
       .sort({ createdAt: -1 });
 
@@ -161,37 +183,51 @@ const findGrantForDoctor = (grantId, user) => {
   return AccessGrant.findOne({ _id: grantId, ...AccessGrant.doctorMatch(user) });
 };
 
+
+// Resolve a share-link token to an active, unexpired grant, or an error to send.
+const loadActiveGrantByToken = async (token) => {
+  if (typeof token !== 'string' || token.length < 10) {
+    return { error: [404, 'Invalid access link'] };
+  }
+  const grant = await AccessGrant.findOne({ accessToken: token })
+    .populate('memberId')
+    .populate('grantedBy', 'name');
+  if (!grant || !grant.memberId) return { error: [404, 'Invalid access link'] };
+  if (grant.status === 'revoked') return { error: [403, 'Access has been revoked by the family'] };
+  if (grant.status === 'rejected') return { error: [403, 'Access request was declined'] };
+  if (grant.status === 'pending') return { error: [403, 'Access grant is pending acceptance'] };
+  if (grant.status === 'expired' || new Date() > grant.expiresAt) {
+    if (grant.status !== 'expired') {
+      grant.status = 'expired';
+      await grant.save();
+    }
+    return { error: [403, 'Access grant has expired'] };
+  }
+  return { grant };
+};
+
+const docCategoriesFor = (permitted) => {
+  const cats = [];
+  if (permitted.includes('prescriptions')) cats.push('Prescription');
+  if (permitted.includes('lab_reports')) cats.push('Lab Report', 'Scan/X-Ray');
+  return cats;
+};
+
+// Documents a grant exposes: permitted categories, narrowed to chosen documents if any.
+const grantDocumentFilter = (grant) => {
+  const filter = { memberId: grant.memberId._id, category: { $in: docCategoriesFor(grant.permittedCategories) } };
+  if (Array.isArray(grant.permittedDocuments) && grant.permittedDocuments.length > 0) {
+    filter._id = { $in: grant.permittedDocuments };
+  }
+  return filter;
+};
+
 // @route   GET /api/shares/doctor/:token
 // @desc    Public/Doctor portal access: strictly returns only permitted categories
 router.get('/doctor/:token', async (req, res) => {
   try {
-    const grant = await AccessGrant.findOne({ accessToken: req.params.token })
-      .populate('memberId')
-      .populate('grantedBy', 'name email phone');
-
-    if (!grant) {
-      return res.status(404).json({ success: false, message: 'Invalid access link' });
-    }
-
-    if (grant.status === 'revoked') {
-      return res.status(403).json({ success: false, message: 'Access has been revoked by the family' });
-    }
-
-    if (grant.status === 'rejected') {
-      return res.status(403).json({ success: false, message: 'Access request was declined' });
-    }
-
-    if (grant.status === 'pending') {
-      return res.status(403).json({ success: false, message: 'Access grant is pending acceptance' });
-    }
-
-    if (grant.status === 'expired' || new Date() > grant.expiresAt) {
-      if (grant.status !== 'expired') {
-        grant.status = 'expired';
-        await grant.save();
-      }
-      return res.status(403).json({ success: false, message: 'Access grant has expired' });
-    }
+    const { grant, error } = await loadActiveGrantByToken(req.params.token);
+    if (error) return res.status(error[0]).json({ success: false, message: error[1] });
 
     // Log the doctor visit
     grant.accessLog.push({
@@ -205,10 +241,15 @@ router.get('/doctor/:token', async (req, res) => {
     const permitted = grant.permittedCategories;
     const responsePayload = {
       grantInfo: {
+        id: grant._id,
         doctorName: grant.doctorName,
+        doctorEmail: grant.doctorEmail,
         expiresAt: grant.expiresAt,
         permittedCategories: permitted,
         grantedBy: grant.grantedBy ? grant.grantedBy.name : 'Family Owner',
+        chiefComplaint: grant.chiefComplaint,
+        urgency: grant.urgency,
+        doctorNotes: grant.doctorNotes,
       },
       patient: {
         fullName: member.fullName,
@@ -265,27 +306,44 @@ router.get('/doctor/:token', async (req, res) => {
       );
     }
 
-    if (permitted.includes('prescriptions') || permitted.includes('lab_reports')) {
-      const docFilter = { memberId: member._id };
-      const cats = [];
-      if (permitted.includes('prescriptions')) cats.push('Prescription');
-      if (permitted.includes('lab_reports')) cats.push('Lab Report', 'Scan/X-Ray');
-      docFilter.category = { $in: cats };
-
-      if (Array.isArray(grant.permittedDocuments) && grant.permittedDocuments.length > 0) {
-        docFilter._id = { $in: grant.permittedDocuments };
-      }
-
+    if (docCategoriesFor(permitted).length > 0) {
       promises.push(
-        Document.find(docFilter).sort({ recordDate: -1 }).then((docs) => {
-          responsePayload.categories.documents = docs;
-        })
+        Document.find(grantDocumentFilter(grant))
+          .select('title category doctorOrLab recordDate notes fileType fileName')
+          .sort({ recordDate: -1 })
+          .then((docs) => {
+            responsePayload.categories.documents = docs;
+          })
       );
     }
 
     await Promise.all(promises);
 
     res.status(200).json({ success: true, data: responsePayload });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// @route   GET /api/shares/doctor/:token/documents/:docId/file
+// @desc    Open a shared document through the share link (no account needed)
+router.get('/doctor/:token/documents/:docId/file', async (req, res) => {
+  try {
+    const { grant, error } = await loadActiveGrantByToken(req.params.token);
+    if (error) return res.status(error[0]).json({ success: false, message: error[1] });
+    if (!mongoose.Types.ObjectId.isValid(req.params.docId)) {
+      return res.status(404).json({ success: false, message: 'Document not found' });
+    }
+    const doc = await Document.findOne({ ...grantDocumentFilter(grant), _id: req.params.docId });
+    // Intersect with permittedDocuments: the filter above may already constrain _id.
+    if (!doc || (grant.permittedDocuments?.length && !grant.permittedDocuments.some((id) => String(id) === String(doc._id)))) {
+      return res.status(404).json({ success: false, message: 'Document not found' });
+    }
+    if (doc.fileUrl && doc.fileUrl.startsWith('/uploads/')) {
+      const filePath = path.join(__dirname, '../../uploads', path.basename(doc.fileUrl));
+      if (fs.existsSync(filePath)) return res.sendFile(filePath);
+    }
+    return res.status(404).json({ success: false, message: 'File is no longer available' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
