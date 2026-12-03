@@ -3,6 +3,7 @@ import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Logo from './Logo';
+import useDueDoses from '../hooks/useDueDoses';
 import { useDialog } from './Dialog';
 import {
   LayoutDashboard,
@@ -26,27 +27,7 @@ export default function Sidebar({ open = false, onClose }) {
   const [shareCount, setShareCount] = useState(0);
   // Pending doses today, from the server; refreshed on each navigation.
   const location = useLocation();
-  const [dueDosesCount, setDueDosesCount] = useState(0);
-  useEffect(() => {
-    if (!user || isDoctor) return;
-    let cancelled = false;
-    const refresh = () =>
-      api
-        .get('/medications/schedule/today', { params: { date: new Date().toLocaleDateString('en-CA') } })
-        .then((res) => {
-          if (!cancelled) setDueDosesCount((res.data.schedule || []).filter((d) => d.status === 'pending').length);
-        })
-        .catch(() => {
-          if (!cancelled) setDueDosesCount(0);
-        });
-    refresh();
-    // Pages that change doses announce it so the badge stays current.
-    window.addEventListener('carecircle:doses-changed', refresh);
-    return () => {
-      cancelled = true;
-      window.removeEventListener('carecircle:doses-changed', refresh);
-    };
-  }, [user, isDoctor, location.pathname]);
+  const dueDosesCount = useDueDoses(Boolean(user) && !isDoctor);
 
   // The mobile drawer closes after navigating, and on Escape.
   useEffect(() => {

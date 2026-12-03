@@ -26,6 +26,7 @@ import SeverityLabel from '../components/SeverityLabel';
 import Skeleton from '../components/Skeleton';
 import { fmtDateTime, fmtTime, labelOf } from '../utils/format';
 import usePageTitle from '../hooks/usePageTitle';
+import SetupChecklist from '../components/SetupChecklist';
 
 const LOW_STOCK = 5;
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
@@ -83,6 +84,7 @@ export default function Dashboard() {
   const [records, setRecords] = useState([]);
   const [medications, setMedications] = useState([]);
   const [grants, setGrants] = useState([]);
+  const [docCount, setDocCount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [busyDose, setBusyDose] = useState('');
@@ -91,16 +93,18 @@ export default function Dashboard() {
 
   const load = useCallback(async () => {
     try {
-      const [sch, rec, med, sh] = await Promise.all([
+      const [sch, rec, med, sh, docs] = await Promise.all([
         api.get('/medications/schedule/today', { params: { date: localDate() } }),
         api.get('/records'),
         api.get('/medications', { params: { activeOnly: 'true' } }),
         api.get('/shares'),
+        api.get('/documents').catch(() => null),
       ]);
       setSchedule(sch.data.schedule || []);
       setRecords(rec.data.records || []);
       setMedications(med.data.medications || []);
       setGrants(sh.data.grants || []);
+      if (docs) setDocCount((docs.data.documents || []).length);
       setLoadError('');
     } catch (err) {
       setLoadError(err.response?.data?.message || 'Some information could not be loaded. Check your connection and refresh.');
@@ -176,23 +180,37 @@ export default function Dashboard() {
   const memberName = (m) => (typeof m === 'object' ? m?.fullName : members?.find((x) => x._id === m)?.fullName) || '';
   const firstName = (user?.name || '').split(' ')[0];
 
+  const setupSteps = [
+    { label: 'Add a family member', hint: 'Start with the people you look after.', to: '/members', action: 'Add', done: hasMembers },
+    { label: 'Add a medicine', hint: 'Doses then show up here each day.', to: '/medications', action: 'Add', done: medications.length > 0 },
+    {
+      label: 'Note allergies or conditions',
+      hint: 'Open a profile on the Members page. Responders see these first.',
+      to: '/members',
+      action: 'Open',
+      done: records.length > 0,
+    },
+    { label: 'Upload a report or prescription', hint: 'Kept private to your family.', to: '/documents', action: 'Upload', done: docCount !== null && docCount > 0 },
+  ];
+  const checklist = !loading && docCount !== null && (
+    <SetupChecklist steps={setupSteps} userId={user?._id || user?.id} firstName={firstName} />
+  );
+
   if (!loading && !hasMembers) {
     return (
       <div className="p-6 sm:p-8 max-w-3xl mx-auto">
-        <div className="bg-white rounded-2xl p-8 text-center space-y-4 border border-line">
-          <Users className="w-10 h-10 text-brand-600 mx-auto" />
-          <h1 className="text-xl font-bold text-slate-900">Welcome{firstName ? `, ${firstName}` : ''}</h1>
-          <p className="text-base text-slate-600 max-w-md mx-auto">
-            Start by adding the people you care for. Then you can track their medicines, keep their reports in one place,
-            share records with doctors and set up an emergency profile.
-          </p>
-          <Link
-            to="/members"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-900 hover:bg-brand-800 text-white rounded-xl text-sm font-semibold"
-          >
-            <Plus className="w-4 h-4" /> Add a family member
-          </Link>
-        </div>
+        {checklist || (
+          <div className="bg-white rounded-2xl p-8 text-center space-y-4 border border-line">
+            <Users className="w-10 h-10 text-brand-600 mx-auto" />
+            <h1 className="text-xl font-bold text-slate-900">Welcome{firstName ? `, ${firstName}` : ''}</h1>
+            <Link
+              to="/members"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-900 hover:bg-brand-800 text-white rounded-xl text-sm font-semibold"
+            >
+              <Plus className="w-4 h-4" /> Add a family member
+            </Link>
+          </div>
+        )}
       </div>
     );
   }
@@ -234,6 +252,8 @@ export default function Dashboard() {
       </header>
 
       {loadError && <div className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-50 text-amber-900">{loadError}</div>}
+
+      {checklist}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Today: the day's doses from morning to night */}

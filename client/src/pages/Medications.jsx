@@ -281,7 +281,7 @@ export default function Medications() {
       {notice && (
         <div
           role={notice.type === 'error' ? 'alert' : 'status'}
-          className={`fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-sm z-[55] px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-pop border ${
+          className={`fixed bottom-24 lg:bottom-5 right-5 left-5 sm:left-auto sm:max-w-sm z-[55] px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-pop border ${
             notice.type === 'error' ? 'bg-red-50 text-red-900 border-red-200' : 'bg-emerald-50 text-emerald-900 border-emerald-200'
           }`}
         >
@@ -397,11 +397,12 @@ export default function Medications() {
                           ) : (
                             <div className="flex items-center justify-between">
                               <span
-                                className={`text-sm font-semibold ${
-                                  d.status === 'taken' ? 'text-emerald-700' : 'text-slate-600'
+                                className={`inline-flex items-center gap-1 text-sm font-semibold animate-settle ${
+                                  d.status === 'taken' ? 'text-emerald-800' : 'text-slate-600'
                                 }`}
                               >
-                                {d.status === 'taken' ? '✓ Taken' : d.status === 'missed' ? 'Missed' : 'Skipped'}
+                                {d.status === 'taken' ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
+                                {d.status === 'taken' ? 'Taken' : d.status === 'missed' ? 'Missed' : 'Skipped'}
                                 {d.takenAt && (
                                   <span className="font-normal text-slate-500">
                                     {' '}

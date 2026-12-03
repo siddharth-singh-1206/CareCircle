@@ -14,6 +14,7 @@ import DoctorPortal from './pages/DoctorPortal';
 import DoctorDashboard from './pages/DoctorDashboard';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import BottomNav from './components/BottomNav';
 
 // Protected Route wrapper
 const ProtectedRoute = ({ children }) => {
@@ -43,11 +44,13 @@ const HomeDispatcher = () => {
 // App shell: sidebar (a drawer below lg) + top bar + page content.
 const Layout = ({ children }) => {
   const [navOpen, setNavOpen] = useState(false);
+  const { user } = useAuth();
+  const hasBottomNav = user && user.role !== 'doctor';
   return (
     <div className="min-h-screen bg-canvas flex flex-row text-slate-800">
       <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className={`flex-1 flex flex-col min-w-0 ${hasBottomNav ? 'pb-16 lg:pb-0' : ''}`}>
         <TopNavbar onMenu={() => setNavOpen(true)} />
         <main className="flex-1 overflow-y-auto">{children}</main>
         <footer className="border-t border-slate-200/80 py-3.5 px-8 text-center sm:text-left text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2 bg-white">
@@ -55,6 +58,7 @@ const Layout = ({ children }) => {
           <span>GLA University Mathura (2026-27)</span>
         </footer>
       </div>
+      <BottomNav />
     </div>
   );
 };

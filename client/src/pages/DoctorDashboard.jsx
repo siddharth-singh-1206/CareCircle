@@ -17,6 +17,7 @@ import Skeleton from '../components/Skeleton';
 import useModal from '../hooks/useModal';
 import { fmtDateTime } from '../utils/format';
 import usePageTitle from '../hooks/usePageTitle';
+import MemberAvatar, { initialsOf } from '../components/MemberAvatar';
 
 
 const ageOf = (dob) => {
@@ -120,11 +121,17 @@ export default function DoctorDashboard() {
   return (
     <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{user?.name || 'Doctor'}</h1>
-          <p className="text-base text-slate-600 mt-1">
-            {[user?.specialization, user?.hospital].filter(Boolean).join(' • ') || 'Patient requests shared with you by families.'}
+        <div className="flex items-center gap-4">
+          <span className="w-12 h-12 rounded-full bg-brand-700 text-white flex items-center justify-center text-base font-bold shrink-0" aria-hidden="true">
+            {initialsOf(user?.name || 'Doctor')}
+          </span>
+          <div>
+          <p className="text-base text-slate-600">Patient requests</p>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">{user?.name || 'Doctor'}</h1>
+          <p className="text-sm text-slate-600 mt-0.5">
+            {[user?.specialization, user?.hospital].filter(Boolean).join(' • ') || 'Records families have shared with you.'}
           </p>
+          </div>
         </div>
         <button
           onClick={() => {
@@ -150,13 +157,13 @@ export default function DoctorDashboard() {
       )}
       {loadError && <div className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
 
-      <div className="flex gap-2">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar">
         {TABS.map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer ${
-              tab === key ? 'bg-brand-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+            className={`shrink-0 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer border ${
+              tab === key ? 'bg-brand-900 border-brand-900 text-white' : 'bg-white border-line text-slate-700 hover:border-brand-300'
             }`}
           >
             {label} ({counts[key]})
@@ -187,17 +194,19 @@ export default function DoctorDashboard() {
             const age = ageOf(m.dateOfBirth);
             const expired = isExpired(r);
             return (
-              <div key={r._id} className="bg-white rounded-2xl p-5 space-y-3 border border-line">
+              <div key={r._id} className={`rounded-2xl p-5 sm:p-6 space-y-3 border border-line ${expired ? 'bg-white/60' : 'bg-white'}`}>
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                  <div>
+                  <div className="flex items-start gap-3 min-w-0">
+                    <MemberAvatar member={m} name={m.fullName || 'Patient'} size="md" />
+                    <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-base font-semibold text-slate-900">{m.fullName || 'Patient'}</h3>
-                      <span className="text-xs text-slate-500">
+                      <h3 className="text-lg font-semibold text-slate-900">{m.fullName || 'Patient'}</h3>
+                      <span className="text-sm text-slate-600">
                         {[age !== null ? `${age} yrs` : null, m.gender, m.bloodGroup && m.bloodGroup !== 'Unknown' ? m.bloodGroup : null]
                           .filter(Boolean)
                           .join(' • ')}
                       </span>
-                      {r.urgency === 'urgent' && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Urgent</span>}
+                      {r.urgency === 'urgent' && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">Urgent</span>}
                       {r.urgency === 'follow_up' && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800">Follow-up</span>}
                       {expired && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">Expired</span>}
                     </div>
@@ -214,8 +223,9 @@ export default function DoctorDashboard() {
                         </a>
                       )}
                     </p>
+                    </div>
                   </div>
-                  <div className="text-xs text-slate-500 flex items-center gap-1 shrink-0">
+                  <div className="text-sm text-slate-600 flex items-center gap-1 shrink-0">
                     <Clock className="w-3.5 h-3.5" />
                     {r.status === 'rejected' ? `Received ${fmtDateTime(r.createdAt)}` : `${expired ? 'Expired' : 'Access until'} ${fmtDateTime(r.expiresAt)}`}
                   </div>
@@ -232,7 +242,7 @@ export default function DoctorDashboard() {
                   {(r.permittedCategories || [])
                     .filter((c) => c !== 'overview')
                     .map((c) => (
-                      <span key={c} className="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-600 text-xs font-semibold">
+                      <span key={c} className="px-2 py-0.5 rounded-lg bg-canvas border border-line text-slate-700 text-xs font-semibold">
                         {CATEGORY_LABELS[c] || c}
                       </span>
                     ))}

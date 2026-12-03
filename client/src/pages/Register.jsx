@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { HeartHandshake, UserPlus, AlertCircle, Stethoscope, Users, CheckCircle2 } from 'lucide-react';
+import { UserPlus, AlertCircle, Stethoscope, Users, CheckCircle2 } from 'lucide-react';
 import usePageTitle from '../hooks/usePageTitle';
 import AuthLayout from '../components/AuthLayout';
+import Logo from '../components/Logo';
 
 const COMMON_SPECIALTIES = [
   'Cardiology (Heart & Vascular)',
@@ -75,13 +76,7 @@ export default function Register() {
         
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-brand-900 text-white flex items-center justify-center mx-auto lg:hidden">
-            {role === 'doctor' ? (
-              <Stethoscope className="w-6 h-6 text-brand-300" />
-            ) : (
-              <HeartHandshake className="w-6 h-6 text-brand-300" />
-            )}
-          </div>
+          <Logo className="lg:hidden mb-3" />
           <h1 className="text-2xl font-bold text-brand-900 tracking-tight">
             Create your account
           </h1>

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
 import {
-  Stethoscope,
   Lock,
   Pill,
   AlertTriangle,
@@ -21,6 +20,8 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { fmtDateTime, labelOf } from '../utils/format';
 import usePageTitle from '../hooks/usePageTitle';
+import Logo from '../components/Logo';
+import MemberAvatar from '../components/MemberAvatar';
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
@@ -44,10 +45,13 @@ const vitalSummary = (v) => {
   return parts.join(' • ');
 };
 
-const Card = ({ icon: Icon, title, children }) => (
-  <section className="bg-white rounded-2xl p-5 space-y-3 break-inside-avoid border border-line">
-    <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-      <Icon className="w-4 h-4 text-brand-600" /> {title}
+const Card = ({ id, icon: Icon, iconClass = 'text-brand-700', title, children }) => (
+  <section id={id} className="bg-white rounded-2xl p-5 sm:p-6 space-y-3 break-inside-avoid border border-line scroll-mt-20">
+    <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2.5 pb-3 border-b border-line">
+      <span className="w-8 h-8 rounded-lg bg-canvas flex items-center justify-center shrink-0" aria-hidden="true">
+        <Icon className={`w-4 h-4 ${iconClass}`} />
+      </span>
+      {title}
     </h2>
     {children}
   </section>
@@ -151,16 +155,49 @@ export default function DoctorPortal() {
   const notes = (grantInfo.doctorNotes || []).slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   return (
-    <div className="min-h-screen bg-canvas py-8 px-4 sm:px-6 lg:px-8 text-slate-800">
-      <div className="max-w-4xl mx-auto space-y-5">
+    <div className="min-h-screen bg-canvas text-slate-800">
+      <div className="bg-white border-b border-line print:hidden">
+        <div className="max-w-4xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
+          <Logo />
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600">
+            <Lock className="w-4 h-4" /> Read only
+          </span>
+        </div>
+      </div>
+      <nav
+        aria-label="Record sections"
+        className="sticky top-0 z-20 bg-canvas/95 backdrop-blur border-b border-line print:hidden"
+      >
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex gap-2 overflow-x-auto no-scrollbar">
+          {[
+            ['dp-allergies', 'Allergies', permitted.includes('allergies')],
+            ['dp-meds', 'Medicines', permitted.includes('medications')],
+            ['dp-conditions', 'Conditions', permitted.includes('chronic_conditions')],
+            ['dp-vitals', 'Vitals', permitted.includes('vitals')],
+            ['dp-vaccines', 'Vaccinations', permitted.includes('vaccinations')],
+            ['dp-docs', 'Documents', hasDocs],
+            ['dp-notes', 'Notes', true],
+          ]
+            .filter(([, , show]) => show)
+            .map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="shrink-0 px-3 py-1.5 rounded-full bg-white border border-line hover:border-brand-300 text-sm font-semibold text-slate-700 cursor-pointer"
+              >
+                {label}
+              </button>
+            ))}
+        </div>
+      </nav>
+      <div className="max-w-4xl mx-auto space-y-5 py-6 px-4 sm:px-6">
         <div className="bg-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-line">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-brand-50 flex items-center justify-center shrink-0">
-              <Stethoscope className="w-6 h-6 text-brand-600" />
-            </div>
+            <MemberAvatar member={patient} name={patient.fullName} size="lg" />
             <div>
               <span className="text-sm text-slate-600">Shared health record, read only</span>
-              <h1 className="text-xl font-bold text-slate-900 tracking-tight">{patient.fullName}</h1>
+              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{patient.fullName}</h1>
               <p className="text-sm text-slate-500">
                 Shared with <strong className="text-slate-800">{grantInfo.doctorName}</strong> by {grantInfo.grantedBy}
               </p>
@@ -186,8 +223,8 @@ export default function DoctorPortal() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="bg-white p-4 rounded-2xl border border-line">
             <span className="text-xs font-semibold text-slate-500 block">Blood group</span>
-            <div className="text-xl font-bold text-rose-600 flex items-center gap-1 mt-0.5">
-              <Droplet className="w-4 h-4" />
+            <div className="text-xl font-bold text-slate-900 flex items-center gap-1 mt-0.5">
+              <Droplet className="w-4 h-4 text-red-600" />
               {patient.bloodGroup || 'Unknown'}
             </div>
           </div>
@@ -221,14 +258,14 @@ export default function DoctorPortal() {
         </div>
 
         {grantInfo.chiefComplaint && (
-          <div className={`p-4 rounded-2xl text-sm ${grantInfo.urgency === 'urgent' ? 'bg-rose-50 text-rose-900' : 'bg-white text-slate-700'}`}>
+          <div className={`p-4 rounded-2xl text-sm ${grantInfo.urgency === 'urgent' ? 'bg-red-50 text-red-900 border border-red-200' : 'bg-white text-slate-700 border border-line'}`}>
             <strong>{grantInfo.urgency === 'urgent' ? 'Urgent — reason for sharing: ' : 'Reason for sharing: '}</strong>
             {grantInfo.chiefComplaint}
           </div>
         )}
 
         {permitted.includes('allergies') && (
-          <Card icon={AlertTriangle} title="Allergies">
+          <Card id="dp-allergies" icon={AlertTriangle} iconClass="text-red-600" title="Allergies">
             {categories.allergies?.length ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {categories.allergies.map((a) => (
@@ -248,7 +285,7 @@ export default function DoctorPortal() {
         )}
 
         {permitted.includes('medications') && (
-          <Card icon={Pill} title="Current medicines">
+          <Card id="dp-meds" icon={Pill} title="Current medicines">
             {categories.medications?.length ? (
               <div className="divide-y divide-slate-100">
                 {categories.medications.map((m) => (
@@ -272,7 +309,7 @@ export default function DoctorPortal() {
         )}
 
         {permitted.includes('chronic_conditions') && (
-          <Card icon={HeartPulse} title="Chronic conditions">
+          <Card id="dp-conditions" icon={HeartPulse} title="Chronic conditions">
             {categories.chronic_conditions?.length ? (
               <ul className="space-y-1.5 text-sm">
                 {categories.chronic_conditions.map((c) => (
@@ -290,7 +327,7 @@ export default function DoctorPortal() {
         )}
 
         {permitted.includes('vitals') && (
-          <Card icon={Activity} title="Recent vitals">
+          <Card id="dp-vitals" icon={Activity} title="Recent vitals">
             {categories.vitals?.length ? (
               <ul className="space-y-1.5 text-sm">
                 {categories.vitals.map((v) => (
@@ -307,7 +344,7 @@ export default function DoctorPortal() {
         )}
 
         {permitted.includes('vaccinations') && (
-          <Card icon={Syringe} title="Vaccinations">
+          <Card id="dp-vaccines" icon={Syringe} title="Vaccinations">
             {categories.vaccinations?.length ? (
               <ul className="space-y-1.5 text-sm">
                 {categories.vaccinations.map((v) => (
@@ -325,7 +362,7 @@ export default function DoctorPortal() {
         )}
 
         {hasDocs && (
-          <Card icon={FileText} title="Documents">
+          <Card id="dp-docs" icon={FileText} title="Documents">
             {docError && <p className="text-sm text-rose-700 font-semibold">{docError}</p>}
             {categories.documents?.length ? (
               <div className="divide-y divide-slate-100">
@@ -352,7 +389,7 @@ export default function DoctorPortal() {
           </Card>
         )}
 
-        <Card icon={MessageSquare} title="Doctor's notes for the family">
+        <Card id="dp-notes" icon={MessageSquare} title="Doctor's notes for the family">
           {notes.length ? (
             <div className="space-y-2">
               {notes.map((n) => (
