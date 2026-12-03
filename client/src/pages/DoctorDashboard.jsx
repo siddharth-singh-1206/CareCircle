@@ -14,9 +14,10 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { CATEGORY_LABELS } from './DoctorSharing';
 import Skeleton from '../components/Skeleton';
+import useModal from '../hooks/useModal';
+import { fmtDateTime } from '../utils/format';
+import usePageTitle from '../hooks/usePageTitle';
 
-const fmtDateTime = (d) =>
-  d ? new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 
 const ageOf = (dob) => {
   if (!dob) return null;
@@ -39,6 +40,7 @@ const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all';
 
 export default function DoctorDashboard() {
+  usePageTitle('Patient requests');
   const { user } = useAuth();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -50,6 +52,7 @@ export default function DoctorDashboard() {
   const [declineReason, setDeclineReason] = useState('');
   const [referral, setReferral] = useState('');
   const [noteDrafts, setNoteDrafts] = useState({});
+  useModal(Boolean(declining), () => setDeclining(null));
 
   const showNotice = (type, text) => {
     setNotice({ type, text });
@@ -136,8 +139,9 @@ export default function DoctorDashboard() {
 
       {notice && (
         <div
-          className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 ${
-            notice.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'
+          role={notice.type === 'error' ? 'alert' : 'status'}
+          className={`fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-sm z-[55] px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-pop border ${
+            notice.type === 'error' ? 'bg-red-50 text-red-900 border-red-200' : 'bg-emerald-50 text-emerald-900 border-emerald-200'
           }`}
         >
           {notice.type === 'error' ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}

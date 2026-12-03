@@ -17,6 +17,9 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useDialog } from '../components/Dialog';
 import Skeleton from '../components/Skeleton';
+import useModal from '../hooks/useModal';
+import { fmtDateTime, labelOf } from '../utils/format';
+import usePageTitle from '../hooks/usePageTitle';
 
 export const CATEGORY_LABELS = {
   overview: 'Basic profile & blood group',
@@ -50,8 +53,6 @@ const STATUS_LABEL = {
   expired: 'Expired',
 };
 
-const fmtDateTime = (d) =>
-  d ? new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all';
@@ -60,6 +61,7 @@ const labelCls = 'block text-sm font-semibold text-slate-700 mb-1.5';
 const shareLink = (token) => `${window.location.origin}/doctor-access/${token}`;
 
 export default function DoctorSharing() {
+  usePageTitle('Doctor sharing');
   const dialog = useDialog();
   const { members } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -76,6 +78,7 @@ export default function DoctorSharing() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [form, setForm] = useState(null);
+  useModal(showForm, () => setShowForm(false));
 
   const showNotice = (type, text) => {
     setNotice({ type, text });
@@ -364,8 +367,9 @@ export default function DoctorSharing() {
 
       {notice && (
         <div
-          className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 ${
-            notice.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'
+          role={notice.type === 'error' ? 'alert' : 'status'}
+          className={`fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-sm z-[55] px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-pop border ${
+            notice.type === 'error' ? 'bg-red-50 text-red-900 border-red-200' : 'bg-emerald-50 text-emerald-900 border-emerald-200'
           }`}
         >
           {notice.type === 'error' ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
@@ -533,7 +537,7 @@ export default function DoctorSharing() {
                           onChange={() => setForm({ ...form, documentIds: toggle(form.documentIds, d._id) })}
                         />
                         <span className="truncate">
-                          {d.title} <span className="text-slate-500">({d.category})</span>
+                          {d.title} <span className="text-slate-500">({labelOf(d.category)})</span>
                         </span>
                       </label>
                     ))}

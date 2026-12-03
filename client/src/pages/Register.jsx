@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { HeartHandshake, UserPlus, AlertCircle, Stethoscope, Users, CheckCircle2 } from 'lucide-react';
+import usePageTitle from '../hooks/usePageTitle';
 
 const COMMON_SPECIALTIES = [
   'Cardiology (Heart & Vascular)',
@@ -16,6 +17,7 @@ const COMMON_SPECIALTIES = [
 ];
 
 export default function Register() {
+  usePageTitle('Create your account');
   const [role, setRole] = useState('family'); // 'family' | 'doctor'
   const [formData, setFormData] = useState({
     name: '',
@@ -33,7 +35,7 @@ export default function Register() {
 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { register } = useAuth();
+  const { user, loading: authLoading, register } = useAuth();
   const navigate = useNavigate();
 
   const handleRegister = async (e) => {
@@ -63,6 +65,8 @@ export default function Register() {
       setError(err.message || 'Registration error');
     }
   };
+
+  if (!authLoading && user) return <Navigate to={user.role === 'doctor' ? '/doctor' : '/'} replace />;
 
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4">

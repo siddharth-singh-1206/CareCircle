@@ -4,10 +4,12 @@ import { Search, Stethoscope, Building2, BadgeCheck, Share2 } from 'lucide-react
 import api from '../services/api';
 import { getInitials } from './FamilyMembers';
 import Skeleton from '../components/Skeleton';
+import usePageTitle from '../hooks/usePageTitle';
 
 // Lists doctors who have registered on CareCircle. Registration details are
 // self-declared by the doctor and are shown as such (not "verified").
 export default function DoctorDirectory() {
+  usePageTitle('Find doctors');
   const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');

@@ -19,10 +19,10 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { fmtDateTime, labelOf } from '../utils/format';
+import usePageTitle from '../hooks/usePageTitle';
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-const fmtDateTime = (d) =>
-  d ? new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 
 const ageOf = (dob) => {
   if (!dob) return null;
@@ -64,6 +64,7 @@ export default function DoctorPortal() {
   const [noteMsg, setNoteMsg] = useState(null);
   const [savingNote, setSavingNote] = useState(false);
   const [docError, setDocError] = useState('');
+  usePageTitle(data?.patient?.fullName ? `${data.patient.fullName} (shared record)` : 'Shared health record');
 
   const load = useCallback(async () => {
     try {
@@ -259,7 +260,7 @@ export default function DoctorPortal() {
                     <div className="text-slate-500">
                       {m.frequency}
                       {m.timingSlots?.length ? ` • ${m.timingSlots.map((t) => t.slot).join(', ')}` : ''}
-                      {m.foodRelation && m.foodRelation !== 'Anytime' ? ` • ${m.foodRelation}` : ''}
+                      {m.foodRelation && m.foodRelation !== 'Anytime' ? ` • ${labelOf(m.foodRelation)}` : ''}
                     </div>
                   </div>
                 ))}
@@ -333,7 +334,7 @@ export default function DoctorPortal() {
                     <div className="min-w-0">
                       <div className="font-semibold text-slate-900 truncate">{d.title}</div>
                       <div className="text-slate-500">
-                        {[d.category, d.doctorOrLab, fmtDate(d.recordDate)].filter(Boolean).join(' • ')}
+                        {[labelOf(d.category), d.doctorOrLab, fmtDate(d.recordDate)].filter(Boolean).join(' • ')}
                       </div>
                     </div>
                     <button

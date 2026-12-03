@@ -19,6 +19,8 @@ import api from '../services/api';
 import SeverityLabel from './SeverityLabel';
 import Skeleton from './Skeleton';
 import { useDialog } from './Dialog';
+import useModal from '../hooks/useModal';
+import { labelOf } from '../utils/format';
 
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
 
@@ -74,14 +76,15 @@ const Section = ({ icon: Icon, iconClass, title, right, onAdd, addLabel, childre
   </div>
 );
 
-const DeleteBtn = ({ onClick }) => (
+const DeleteBtn = ({ onClick, label = 'Delete' }) => (
   <button
     type="button"
     onClick={onClick}
-    title="Delete"
-    className="p-1 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0 print:hidden"
+    title={label}
+    aria-label={label}
+    className="p-1.5 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 cursor-pointer shrink-0 print:hidden"
   >
-    <Trash2 className="w-3.5 h-3.5" />
+    <Trash2 className="w-4 h-4" />
   </button>
 );
 
@@ -191,6 +194,7 @@ function RecordForm({ type, onSave, onCancel, saving, error }) {
 const Empty = ({ children }) => <p className="text-sm text-slate-500 italic">{children}</p>;
 
 export default function MemberHealthModal({ isOpen, onClose, member, onSelectDashboardMember, onChanged }) {
+  useModal(Boolean(isOpen), () => onClose());
   const dialog = useDialog();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
@@ -309,11 +313,11 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-xs overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-xs overflow-y-auto print:static print:block print:p-0 print:bg-white print:overflow-visible"
       onClick={onClose}
     >
       <div
-        className="bg-white w-full max-w-3xl rounded-2xl shadow-pop border border-slate-100 overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="print-scope bg-white w-full max-w-3xl rounded-2xl shadow-pop border border-line overflow-hidden my-auto max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -353,14 +357,14 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
             <button
               onClick={() => window.print()}
               className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-              title="Print"
+              title="Print" aria-label="Print profile"
             >
               <Printer className="w-4 h-4" />
             </button>
             <button
               onClick={onClose}
               className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-              title="Close"
+              title="Close" aria-label="Close profile"
             >
               <X className="w-5 h-5" />
             </button>
@@ -368,7 +372,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
         </div>
 
         {/* Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 bg-canvas flex-1">
+        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 bg-canvas flex-1 print:bg-white">
           {loading && <Skeleton rows={4} label="Loading profile" />}
           {error && <div className="px-4 py-3 rounded-xl bg-rose-50 text-rose-800 text-sm font-semibold">{error}</div>}
 
@@ -454,7 +458,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                         <p className="text-xs text-slate-500">
                           {med.frequency}
                           {med.timingSlots?.length ? ` • ${med.timingSlots.map((t) => t.slot).join(', ')}` : ''}
-                          {med.foodRelation ? ` • ${med.foodRelation}` : ''}
+                          {med.foodRelation && med.foodRelation !== 'Anytime' ? ` • ${labelOf(med.foodRelation)}` : ''}
                         </p>
                         {med.purpose && <p className="text-xs text-slate-500">For: {med.purpose}</p>}
                       </div>
@@ -613,7 +617,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {docs.map((d) => (
                       <div key={d._id} className="p-2.5 rounded-lg border border-slate-200/80 text-sm">
-                        <span className="text-xs font-semibold text-brand-600 block">{d.category}</span>
+                        <span className="text-sm font-semibold text-brand-700 block">{labelOf(d.category)}</span>
                         <strong className="text-slate-800 text-xs block truncate" title={d.title}>
                           {d.title}
                         </strong>

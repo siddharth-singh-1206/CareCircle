@@ -18,6 +18,8 @@ import {
 import MemberHealthModal from '../components/MemberHealthModal';
 import SeverityLabel from '../components/SeverityLabel';
 import { useDialog } from '../components/Dialog';
+import useModal from '../hooks/useModal';
+import usePageTitle from '../hooks/usePageTitle';
 
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
 // Red is reserved for Critical allergies; everything else stays neutral.
@@ -70,6 +72,7 @@ const inputCls =
 const labelCls = 'block text-sm font-semibold text-slate-700 mb-1.5';
 
 export default function FamilyMembers() {
+  usePageTitle('Family members');
   const dialog = useDialog();
   const { members, refreshMembers } = useAuth();
   const [searchFilter, setSearchFilter] = useState('');
@@ -87,6 +90,7 @@ export default function FamilyMembers() {
   const [medications, setMedications] = useState([]);
   const [grants, setGrants] = useState([]);
   const [summaryError, setSummaryError] = useState('');
+  useModal(showModal, () => setShowModal(false));
 
   const showNotice = (type, text) => {
     setNotice({ type, text });
@@ -249,12 +253,13 @@ export default function FamilyMembers() {
 
       {notice && (
         <div
-          className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 ${
-            notice.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'
+          role={notice.type === 'error' ? 'alert' : 'status'}
+          className={`fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-sm z-[55] px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-pop border ${
+            notice.type === 'error' ? 'bg-red-50 text-red-900 border-red-200' : 'bg-emerald-50 text-emerald-900 border-emerald-200'
           }`}
         >
           {notice.type === 'error' ? (
-            <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <XCircle className="w-4 h-4 text-red-700 shrink-0" />
           ) : (
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           )}
@@ -267,7 +272,7 @@ export default function FamilyMembers() {
       )}
 
       {/* Filter bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -349,16 +354,18 @@ export default function FamilyMembers() {
 
                   <div className="flex items-center gap-0.5">
                     <button
+                      type="button"
                       onClick={() => openEditModal(member)}
-                      className="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-slate-50 transition-colors cursor-pointer"
-                      title="Edit profile"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-semibold text-slate-700 hover:text-brand-800 hover:bg-slate-100 cursor-pointer"
                     >
-                      <Pencil className="w-4 h-4" />
+                      <Pencil className="w-3.5 h-3.5" /> Edit
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleDeleteMember(member)}
-                      className="p-1.5 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-slate-50 transition-colors cursor-pointer"
+                      className="p-2 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
                       title="Remove member"
+                      aria-label={`Remove ${member.fullName}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -525,8 +532,8 @@ export default function FamilyMembers() {
                 </div>
               </div>
 
-              <fieldset className="space-y-3 pt-1">
-                <legend className="text-xs font-bold text-rose-700 mb-1">Emergency contact</legend>
+              <fieldset className="space-y-3 pt-4 border-t border-line">
+                <legend className="text-base font-semibold text-slate-900 pt-4 mb-1">Emergency contact</legend>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className={labelCls}>Name</label>
@@ -550,8 +557,8 @@ export default function FamilyMembers() {
                 </div>
               </fieldset>
 
-              <fieldset className="space-y-3 pt-1">
-                <legend className="text-xs font-bold text-brand-600 mb-1">Primary doctor (optional)</legend>
+              <fieldset className="space-y-3 pt-4 border-t border-line">
+                <legend className="text-base font-semibold text-slate-900 pt-4 mb-1">Primary doctor <span className="font-normal text-slate-500">(optional)</span></legend>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className={labelCls}>Doctor name</label>

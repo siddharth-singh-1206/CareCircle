@@ -16,6 +16,9 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useDialog } from '../components/Dialog';
 import Skeleton from '../components/Skeleton';
+import useModal from '../hooks/useModal';
+import { labelOf } from '../utils/format';
+import usePageTitle from '../hooks/usePageTitle';
 
 export const DOC_CATEGORIES = ['Prescription', 'Lab Report', 'Scan/X-Ray', 'Discharge Summary', 'Vaccine Certificate', 'Other'];
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx';
@@ -45,6 +48,7 @@ export const fetchDocumentBlobUrl = async (docId) => {
 };
 
 export default function Documents() {
+  usePageTitle('Documents');
   const dialog = useDialog();
   const { members } = useAuth();
   const [docs, setDocs] = useState([]);
@@ -60,6 +64,7 @@ export default function Documents() {
   const [uploading, setUploading] = useState(false);
   const [formError, setFormError] = useState('');
   const [form, setForm] = useState({ memberId: '', title: '', category: 'Prescription', doctorOrLab: '', recordDate: '', notes: '', file: null });
+  useModal(showUpload, () => setShowUpload(false));
 
   const showNotice = (type, text) => {
     setNotice({ type, text });
@@ -219,8 +224,9 @@ export default function Documents() {
 
       {notice && (
         <div
-          className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 ${
-            notice.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'
+          role={notice.type === 'error' ? 'alert' : 'status'}
+          className={`fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-sm z-[55] px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-pop border ${
+            notice.type === 'error' ? 'bg-red-50 text-red-900 border-red-200' : 'bg-emerald-50 text-emerald-900 border-emerald-200'
           }`}
         >
           {notice.type === 'error' ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
@@ -276,11 +282,11 @@ export default function Documents() {
                     <button
                       key={c}
                       onClick={() => setCategoryFilter(c)}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                      className={`px-2.5 py-1.5 rounded-lg text-sm font-semibold cursor-pointer ${
                         categoryFilter === c ? 'bg-brand-900 text-white' : 'text-slate-600 hover:bg-slate-100'
                       }`}
                     >
-                      {c} <span className="opacity-60">{count}</span>
+                      {c === 'All' ? 'All' : labelOf(c)} <span className="opacity-70">{count}</span>
                     </button>
                   );
                 })}
@@ -321,7 +327,7 @@ export default function Documents() {
                           <FileText className="w-5 h-5" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <span className="text-xs font-semibold text-brand-600">{d.category}</span>
+                          <span className="text-sm font-semibold text-brand-700">{labelOf(d.category)}</span>
                           <h3 className="text-base font-semibold text-slate-900 line-clamp-2 leading-snug">{d.title}</h3>
                           <p className="text-xs text-slate-500">
                             {d.memberId?.fullName && <>{d.memberId.fullName} • </>}
@@ -357,9 +363,10 @@ export default function Documents() {
                           disabled={busy}
                           onClick={() => deleteDoc(d)}
                           title="Delete"
-                          className="ml-auto p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+                          aria-label={`Delete ${d.title}`}
+                          className="ml-auto p-2 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 cursor-pointer disabled:opacity-50"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
@@ -376,7 +383,7 @@ export default function Documents() {
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-7 shadow-pop max-h-[92vh] overflow-y-auto space-y-4">
             <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-2">
-              <Upload className="w-5 h-5 text-brand-600" /> Upload Document
+              <Upload className="w-5 h-5 text-brand-700" /> Upload document
             </h2>
             <form onSubmit={submitUpload} className="space-y-3.5">
               <div>
@@ -391,7 +398,7 @@ export default function Documents() {
               </div>
               <div>
                 <label className={labelCls}>File (PDF, image or Word, max 15 MB)</label>
-                <input type="file" required accept={ACCEPT} onChange={onFile} className="w-full text-sm" />
+                <input type="file" required accept={ACCEPT} onChange={onFile} className="w-full text-sm text-slate-700 file:mr-3 file:px-4 file:py-2 file:rounded-xl file:border file:border-line file:bg-white hover:file:bg-slate-50 file:text-sm file:font-semibold file:text-brand-800 file:cursor-pointer" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -408,7 +415,9 @@ export default function Documents() {
                   <label className={labelCls}>Category</label>
                   <select className={inputCls} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
                     {DOC_CATEGORIES.map((c) => (
-                      <option key={c}>{c}</option>
+                      <option key={c} value={c}>
+                        {labelOf(c)}
+                      </option>
                     ))}
                   </select>
                 </div>

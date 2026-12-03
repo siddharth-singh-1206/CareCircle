@@ -21,6 +21,9 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useDialog } from '../components/Dialog';
 import Skeleton from '../components/Skeleton';
+import useModal from '../hooks/useModal';
+import { fmtTime, fmtClock, labelOf } from '../utils/format';
+import usePageTitle from '../hooks/usePageTitle';
 
 export const SLOTS = ['Morning', 'Afternoon', 'Evening', 'Night'];
 const SLOT_ICON = { Morning: Sunrise, Afternoon: Sun, Evening: Sunset, Night: Moon };
@@ -51,6 +54,7 @@ const inputCls =
 const labelCls = 'block text-sm font-semibold text-slate-700 mb-1.5';
 
 export default function Medications() {
+  usePageTitle('Medicines');
   const dialog = useDialog();
   const { members } = useAuth();
   const [meds, setMeds] = useState([]);
@@ -66,6 +70,7 @@ export default function Medications() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  useModal(showModal, () => setShowModal(false));
 
   const showNotice = (type, text) => {
     setNotice({ type, text });
@@ -273,8 +278,9 @@ export default function Medications() {
 
       {notice && (
         <div
-          className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 ${
-            notice.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'
+          role={notice.type === 'error' ? 'alert' : 'status'}
+          className={`fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-sm z-[55] px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-pop border ${
+            notice.type === 'error' ? 'bg-red-50 text-red-900 border-red-200' : 'bg-emerald-50 text-emerald-900 border-emerald-200'
           }`}
         >
           {notice.type === 'error' ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
@@ -361,11 +367,11 @@ export default function Medications() {
                           <div>
                             <div className="flex items-center justify-between gap-2">
                               <strong className="text-slate-900">{d.medicineName}</strong>
-                              {d.time && <span className="text-xs tabular-nums text-slate-500">{d.time}</span>}
+                              {d.time && <span className="text-sm tabular-nums text-slate-600 whitespace-nowrap">{fmtTime(d.time)}</span>}
                             </div>
                             <span className="text-xs text-slate-500">
                               {d.dosage} • {d.member?.fullName}
-                              {d.foodRelation && d.foodRelation !== 'Anytime' ? ` • ${d.foodRelation}` : ''}
+                              {d.foodRelation && d.foodRelation !== 'Anytime' ? ` • ${labelOf(d.foodRelation)}` : ''}
                             </span>
                           </div>
                           {d.status === 'pending' ? (
@@ -396,7 +402,7 @@ export default function Medications() {
                                 {d.takenAt && (
                                   <span className="font-normal text-slate-500">
                                     {' '}
-                                    at {new Date(d.takenAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                    at {fmtClock(d.takenAt)}
                                   </span>
                                 )}
                               </span>
@@ -478,14 +484,14 @@ export default function Medications() {
                               {med.timingSlots.map((t) => (
                                 <span key={t.slot} className="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-600 text-xs font-semibold">
                                   {t.slot}
-                                  {t.time ? ` ${t.time}` : ''}
+                                  {t.time ? ` ${fmtTime(t.time)}` : ''}
                                 </span>
                               ))}
                             </div>
                           )}
 
                           <div className="text-xs text-slate-500 space-y-0.5">
-                            {med.foodRelation && med.foodRelation !== 'Anytime' && <div>{med.foodRelation}</div>}
+                            {med.foodRelation && med.foodRelation !== 'Anytime' && <div>{labelOf(med.foodRelation)}</div>}
                             {med.purpose && <div>For: {med.purpose}</div>}
                             {med.prescribedBy && <div>Prescribed by: {med.prescribedBy}</div>}
                             {med.endDate && <div>Until: {new Date(med.endDate).toLocaleDateString()}</div>}
@@ -502,34 +508,25 @@ export default function Medications() {
                             </div>
                           )}
 
-                          <div className="flex items-center gap-1 pt-1 border-t border-slate-100">
-                            <button
-                              onClick={() => openEdit(med)}
-                              title="Edit"
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-slate-100 cursor-pointer"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
+                          <div className="flex flex-wrap items-center gap-1 pt-2 border-t border-line">
+                            <button type="button" onClick={() => openEdit(med)} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-semibold text-slate-700 hover:text-brand-800 hover:bg-slate-100 cursor-pointer">
+                              <Pencil className="w-3.5 h-3.5" /> Edit
                             </button>
-                            <button
-                              onClick={() => toggleActive(med)}
-                              title={med.isActive ? 'Pause' : 'Resume'}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-amber-700 hover:bg-slate-100 cursor-pointer"
-                            >
+                            <button type="button" onClick={() => toggleActive(med)} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-semibold text-slate-700 hover:text-brand-800 hover:bg-slate-100 cursor-pointer">
                               {med.isActive ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                              {med.isActive ? 'Pause' : 'Resume'}
+                            </button>
+                            <button type="button" onClick={() => refill(med)} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-semibold text-slate-700 hover:text-brand-800 hover:bg-slate-100 cursor-pointer">
+                              <PackagePlus className="w-3.5 h-3.5" /> Refill
                             </button>
                             <button
-                              onClick={() => refill(med)}
-                              title="Refill stock"
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-slate-100 cursor-pointer"
-                            >
-                              <PackagePlus className="w-3.5 h-3.5" />
-                            </button>
-                            <button
+                              type="button"
                               onClick={() => remove(med)}
+                              aria-label={`Delete ${med.medicineName}`}
                               title="Delete"
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer ml-auto"
+                              className="p-2 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 cursor-pointer ml-auto"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
                         </div>
@@ -600,7 +597,9 @@ export default function Medications() {
                   <label className={labelCls}>With food</label>
                   <select className={inputCls} value={form.foodRelation} onChange={(e) => setForm({ ...form, foodRelation: e.target.value })}>
                     {FOOD.map((f) => (
-                      <option key={f}>{f}</option>
+                      <option key={f} value={f}>
+                        {labelOf(f)}
+                      </option>
                     ))}
                   </select>
                 </div>

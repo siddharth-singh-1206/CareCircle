@@ -4,12 +4,11 @@ import { Menu, Search, Bell, Upload, LogOut, Pill, FileText, Users, MessageSquar
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { localDate } from '../pages/Medications';
+import { fmtDateTime as fmtWhen, labelOf } from '../utils/format';
 
 const LOW_STOCK = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const fmtWhen = (d) =>
-  d ? new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 
 const ICONS = { dose: Pill, stock: PackageOpen, note: MessageSquare, declined: XCircle, request: Clock };
 
@@ -211,7 +210,7 @@ export default function TopNavbar({ onMenu }) {
     (searchData?.documents || [])
       .filter((d) => d.title.toLowerCase().includes(q) || (d.doctorOrLab || '').toLowerCase().includes(q))
       .forEach((d) =>
-        out.push({ key: `doc-${d._id}`, icon: FileText, label: d.title, sub: `${nameOf(d.memberId)} • ${d.category}`, to: '/documents' })
+        out.push({ key: `doc-${d._id}`, icon: FileText, label: d.title, sub: `${nameOf(d.memberId)} • ${labelOf(d.category)}`, to: '/documents' })
       );
     return out.slice(0, 12);
   }, [query, members, searchData]);
@@ -286,10 +285,12 @@ export default function TopNavbar({ onMenu }) {
               showNotifications ? 'bg-brand-50 border-brand-600 text-brand-600' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
             title="Notifications"
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} new` : 'Notifications'}
+            aria-expanded={showNotifications}
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-xs font-bold absolute -top-1 -right-1 ring-2 ring-white flex items-center justify-center">
+              <span className="min-w-5 h-5 px-1 rounded-full bg-brand-700 text-white text-xs font-bold absolute -top-1.5 -right-1.5 ring-2 ring-white flex items-center justify-center tabular-nums" aria-hidden="true">
                 {unreadCount}
               </span>
             )}
@@ -339,7 +340,7 @@ export default function TopNavbar({ onMenu }) {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-900 hover:bg-brand-800 text-white rounded-xl text-sm font-semibold"
           >
             <Upload className="w-4 h-4" />
-            <span className="hidden sm:inline">Upload report</span>
+            <span className="hidden sm:inline">Upload document</span>
           </Link>
         )}
 

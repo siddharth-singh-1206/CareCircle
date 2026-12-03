@@ -20,12 +20,12 @@ import { getAgeYears, getInitials } from './FamilyMembers';
 import { localDate } from './Medications';
 import SeverityLabel from '../components/SeverityLabel';
 import Skeleton from '../components/Skeleton';
+import { fmtDateTime, fmtTime, labelOf } from '../utils/format';
+import usePageTitle from '../hooks/usePageTitle';
 
 const LOW_STOCK = 5;
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
 
-const fmtDateTime = (d) =>
-  d ? new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -76,6 +76,7 @@ const Stat = ({ icon: Icon, label, value, hint, to, tone = 'calm', progress = nu
 };
 
 export default function Dashboard() {
+  usePageTitle('Dashboard');
   const { user, members, refreshMembers } = useAuth();
   const [schedule, setSchedule] = useState([]);
   const [records, setRecords] = useState([]);
@@ -276,8 +277,8 @@ export default function Dashboard() {
                       </div>
                       <div className="text-xs text-slate-500">
                         {memberName(d.member)} • {d.slot}
-                        {d.time ? ` ${d.time}` : ''}
-                        {d.foodRelation && d.foodRelation !== 'Anytime' ? ` • ${d.foodRelation}` : ''}
+                        {d.time ? ` ${fmtTime(d.time)}` : ''}
+                        {d.foodRelation && d.foodRelation !== 'Anytime' ? ` • ${labelOf(d.foodRelation)}` : ''}
                       </div>
                     </div>
                     {d.status === 'pending' ? (

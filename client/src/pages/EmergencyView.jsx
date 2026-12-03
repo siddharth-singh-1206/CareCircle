@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import SeverityLabel from '../components/SeverityLabel';
+import useModal from '../hooks/useModal';
+import usePageTitle from '../hooks/usePageTitle';
 
 // Allergy severity order, most dangerous first.
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
@@ -53,6 +55,8 @@ export default function EmergencyView() {
   const [error, setError] = useState('');
   const [showWalletCard, setShowWalletCard] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  usePageTitle(profile?.fullName ? `Emergency: ${profile.fullName}` : 'Emergency profile');
+  useModal(showWalletCard, () => setShowWalletCard(false));
 
   // Logged-in owner opening /emergency without a code: jump to their first member.
   useEffect(() => {
@@ -468,7 +472,7 @@ export default function EmergencyView() {
       {/* Printable wallet card */}
       {showWalletCard && profile && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 print:p-0 print:bg-white print:static">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-pop space-y-6 print:shadow-none print:p-0">
+          <div className="print-scope bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-pop space-y-6 print:shadow-none print:p-0">
             <div className="flex items-center justify-between print:hidden">
               <div className="flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-brand-600" />

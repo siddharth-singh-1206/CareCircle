@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { HeartHandshake, LogIn, AlertCircle, Stethoscope, Users } from 'lucide-react';
+import usePageTitle from '../hooks/usePageTitle';
 
 export default function Login() {
+  usePageTitle('Sign in');
   const [role, setRole] = useState('family'); // 'family' | 'doctor'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { user, loading: authLoading, login } = useAuth();
   const navigate = useNavigate();
 
   const handleRoleSwitch = (newRole) => {
@@ -49,6 +51,8 @@ export default function Login() {
       setPassword('password123');
     }
   };
+
+  if (!authLoading && user) return <Navigate to={user.role === 'doctor' ? '/doctor' : '/'} replace />;
 
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
