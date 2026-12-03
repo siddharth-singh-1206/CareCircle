@@ -6,6 +6,7 @@ const Member = require('../models/Member');
 const AccessGrant = require('../models/AccessGrant');
 const upload = require('../middleware/upload');
 const { protect, requireFamily, isSameFamily } = require('../middleware/auth');
+const { existingUploadPath, removeUpload } = require('../utils/files');
 
 // A doctor may open a document only through an active, unexpired grant that
 // covers this member, the document's category and (if set) this exact document.
@@ -129,16 +130,9 @@ router.get('/:id/file', protect, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Forbidden: Access to this record is denied' });
     }
 
-    if (doc.fileUrl && doc.fileUrl.startsWith('/uploads/')) {
-      const filename = path.basename(doc.fileUrl);
-      const filePath = path.join(__dirname, '../../uploads', filename);
-      if (fs.existsSync(filePath)) {
-        return res.sendFile(filePath);
-      }
-    }
-
-    // If external or remote file URL
-    res.redirect(doc.fileUrl);
+    const filePath = existingUploadPath(doc.fileUrl);
+    if (filePath) return res.sendFile(filePath);
+    res.status(404).json({ success: false, message: 'File is no longer available' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -158,16 +152,8 @@ router.delete('/:id', protect, requireFamily, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot delete another family\'s document' });
     }
 
-    // Try deleting physical file if stored locally
-    if (doc.fileUrl && doc.fileUrl.startsWith('/uploads/')) {
-      const filename = path.basename(doc.fileUrl);
-      const filePath = path.join(__dirname, '../../uploads', filename);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-      }
-    }
-
     await Document.findByIdAndDelete(req.params.id);
+    await removeUpload(doc.fileUrl);
     res.status(200).json({ success: true, message: 'Document deleted successfully' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

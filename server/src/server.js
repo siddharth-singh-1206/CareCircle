@@ -2,7 +2,6 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 const dotenv = require('dotenv');
-const path = require('path');
 const connectDB = require('./config/db');
 
 // Load environment variables
@@ -10,9 +9,6 @@ dotenv.config();
 
 // Fail fast if production is started without a JWT secret.
 require('./middleware/auth').getJwtSecret();
-
-// Connect to Database
-connectDB();
 
 const app = express();
 
@@ -48,22 +44,8 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(morgan('dev'));
 
-// Static folder for uploaded medical records / reports (sample records remain accessible for prototype viva)
-app.use(
-  '/uploads',
-  (req, res, next) => {
-    // Whitelist demo sample reports for presentations
-    if (req.path.includes('sample-')) {
-      return next();
-    }
-    // In production, block direct unauthenticated access to uploaded medical files
-    if (process.env.NODE_ENV === 'production' && !req.headers.authorization) {
-      return res.status(401).json({ success: false, message: 'Authentication required to access medical records' });
-    }
-    next();
-  },
-  express.static(path.join(__dirname, '../uploads'))
-);
+// Uploaded files are never served statically: they are only available through
+// the authenticated document routes and active share links.
 
 // Mount API Routes
 app.use('/api/auth', require('./routes/authRoutes'));
@@ -117,6 +99,14 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 CareCircle API Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
-});
+
+// Start accepting requests only once the database is reachable.
+connectDB()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`🚀 CareCircle API Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+    });
+  })
+  .catch(() => {
+    process.exit(1);
+  });

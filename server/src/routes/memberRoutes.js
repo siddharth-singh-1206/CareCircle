@@ -5,6 +5,8 @@ const Member = require('../models/Member');
 const HealthRecord = require('../models/HealthRecord');
 const Medication = require('../models/Medication');
 const Document = require('../models/Document');
+const AccessGrant = require('../models/AccessGrant');
+const { removeUpload } = require('../utils/files');
 const { protect, requireFamily, isSameFamily } = require('../middleware/auth');
 
 // @route   GET /api/members
@@ -171,15 +173,20 @@ router.delete('/:id', protect, requireFamily, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot delete members of another family' });
     }
 
+    // Everything about this person goes: records, medicines, documents and their
+    // files, and every doctor share (so share links stop working at once).
+    const docs = await Document.find({ memberId: member._id }).select('fileUrl');
     await Promise.all([
-      Member.findByIdAndDelete(req.params.id),
-      HealthRecord.deleteMany({ memberId: req.params.id }),
-      Medication.deleteMany({ memberId: req.params.id }),
-      Document.deleteMany({ memberId: req.params.id }),
+      Member.findByIdAndDelete(member._id),
+      HealthRecord.deleteMany({ memberId: member._id }),
+      Medication.deleteMany({ memberId: member._id }),
+      Document.deleteMany({ memberId: member._id }),
+      AccessGrant.deleteMany({ memberId: member._id }),
       Family.updateOne({ _id: member.familyId }, { $pull: { members: member._id } }),
     ]);
+    await Promise.all(docs.map((d) => removeUpload(d.fileUrl)));
 
-    res.status(200).json({ success: true, message: 'Member and health records deleted' });
+    res.status(200).json({ success: true, message: 'Member and all their health information deleted' });
   } catch (err) {
     res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }

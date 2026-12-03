@@ -7,10 +7,9 @@ const HealthRecord = require('../models/HealthRecord');
 const Medication = require('../models/Medication');
 const Document = require('../models/Document');
 const mongoose = require('mongoose');
-const path = require('path');
-const fs = require('fs');
 const User = require('../models/User');
 const { protect, requireFamily, requireDoctor, isSameFamily } = require('../middleware/auth');
+const { existingUploadPath } = require('../utils/files');
 
 // @route   POST /api/shares
 // @desc    Create a new time-bound, category-specific doctor access grant or patient consultation request
@@ -339,10 +338,8 @@ router.get('/doctor/:token/documents/:docId/file', async (req, res) => {
     if (!doc || (grant.permittedDocuments?.length && !grant.permittedDocuments.some((id) => String(id) === String(doc._id)))) {
       return res.status(404).json({ success: false, message: 'Document not found' });
     }
-    if (doc.fileUrl && doc.fileUrl.startsWith('/uploads/')) {
-      const filePath = path.join(__dirname, '../../uploads', path.basename(doc.fileUrl));
-      if (fs.existsSync(filePath)) return res.sendFile(filePath);
-    }
+    const filePath = existingUploadPath(doc.fileUrl);
+    if (filePath) return res.sendFile(filePath);
     return res.status(404).json({ success: false, message: 'File is no longer available' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
