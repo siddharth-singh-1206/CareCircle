@@ -17,6 +17,7 @@ import {
   CornerDownLeft,
   Sun,
   Moon,
+  Settings as SettingsIcon,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -464,6 +465,9 @@ export default function TopNavbar() {
                       <div className="my-1.5 border-t border-line" />
                     </div>
                   )}
+                  <Link to="/settings" className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-50">
+                    <SettingsIcon className="w-4 h-4 text-slate-500" /> Settings
+                  </Link>
                   <button
                     onClick={signOut}
                     className="w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"

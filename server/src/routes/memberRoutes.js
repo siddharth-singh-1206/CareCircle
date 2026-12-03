@@ -159,6 +159,25 @@ router.put('/:id', protect, requireFamily, async (req, res) => {
   }
 });
 
+// @route   POST /api/members/:id/emergency-code
+// @desc    Replace the emergency code (old links and printed QR codes stop working)
+router.post('/:id/emergency-code', protect, requireFamily, async (req, res) => {
+  try {
+    const member = await Member.findById(req.params.id);
+    if (!member) {
+      return res.status(404).json({ success: false, message: 'Member not found' });
+    }
+    if (!isSameFamily(req, member.familyId)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: You cannot modify members of another family' });
+    }
+    member.emergencyCode = Member.newEmergencyCode();
+    await member.save();
+    res.status(200).json({ success: true, member });
+  } catch (err) {
+    res.status(err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
+  }
+});
+
 // @route   DELETE /api/members/:id
 // @desc    Delete member and associated medical data
 router.delete('/:id', protect, requireFamily, async (req, res) => {

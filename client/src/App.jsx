@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import TopNavbar from './components/TopNavbar';
 import Dashboard from './pages/Dashboard';
@@ -14,6 +14,10 @@ import DoctorDashboard from './pages/DoctorDashboard';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import BottomNav from './components/BottomNav';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import Settings from './pages/Settings';
+import Privacy from './pages/Privacy';
 import { Heart } from 'lucide-react';
 
 // Protected Route wrapper
@@ -54,7 +58,10 @@ const Layout = ({ children }) => {
           <span className="inline-flex items-center gap-2">
             <Heart className="w-4 h-4 fill-brand-300 text-brand-300" aria-hidden="true" /> Your circle. Our care.
           </span>
-          <span className="text-xs">GLA University Mathura (2026-27)</span>
+          <span className="text-xs inline-flex items-center gap-3">
+            <Link to="/privacy" className="underline underline-offset-2 hover:text-slate-700">Privacy</Link>
+            GLA University Mathura (2026-27)
+          </span>
         </div>
       </footer>
       <BottomNav />
@@ -73,6 +80,9 @@ export default function App() {
           <Route path="/doctor-access/:token" element={<DoctorPortal />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password/:token" element={<ResetPassword />} />
+          <Route path="/privacy" element={<Privacy />} />
 
           {/* Main App Routes with Role Dispatcher */}
           <Route
@@ -141,6 +151,17 @@ export default function App() {
               <ProtectedRoute>
                 <Layout>
                   <DoctorDirectory />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <Settings />
                 </Layout>
               </ProtectedRoute>
             }

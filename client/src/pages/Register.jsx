@@ -249,12 +249,12 @@ export default function Register() {
 
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-              Password (at least 6 characters)
+              Password (at least 8 characters)
             </label>
             <input
               type="password"
               required
-              minLength={6}
+              minLength={8}
               placeholder="••••••••"
               className="w-full px-4 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all font-medium"
               value={formData.password}
@@ -274,6 +274,10 @@ export default function Register() {
               ? 'Create doctor account'
               : 'Create family account'}
           </button>
+          <p className="text-xs text-slate-500 text-center">
+            By creating an account you agree to how we handle data, set out on the{' '}
+            <Link to="/privacy" className="font-semibold text-brand-700 underline underline-offset-2">privacy page</Link>.
+          </p>
         </form>
 
         <div className="text-center text-sm text-slate-500 border-t border-slate-100 pt-4">

@@ -1,7 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
-const UPLOAD_DIR = path.join(__dirname, '../../uploads');
+// Where uploaded files live. Set UPLOAD_DIR to a persistent disk in production;
+// a relative value is taken from the server folder.
+const UPLOAD_DIR = process.env.UPLOAD_DIR
+  ? path.resolve(__dirname, '../..', process.env.UPLOAD_DIR)
+  : path.join(__dirname, '../../uploads');
 
 // Absolute path of a stored upload, or null if the URL is not a local upload.
 // basename() keeps the path inside the uploads folder.

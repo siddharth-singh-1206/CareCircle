@@ -121,8 +121,16 @@ Set these in `server/.env` (see `server/.env.example`):
 | `JWT_SECRET` | **Required.** Long random value. The server will not start without it. |
 | `CLIENT_URL` | Only if the client is hosted on a different origin (comma-separated). |
 | `TRUST_PROXY` | `1` when behind a reverse proxy, so rate limiting sees real client IPs. |
+| `APP_URL` | Public address of the app, used in password reset links. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Mail server for password reset emails. Without it, production refuses reset requests. |
+| `UPLOAD_DIR` | Folder for uploaded documents (default `server/uploads`). Put it on a persistent disk. |
 
 Notes:
 - Serve over **HTTPS** (put Nginx, Caddy or your host's proxy in front). Health data must not travel over plain HTTP.
-- Uploaded files are stored in `server/uploads/` and are never served publicly; they are only available to the family that owns them and to doctors with an active share. Back up this folder together with the database, and use persistent storage on hosts with ephemeral disks.
+- Uploaded files are stored in `UPLOAD_DIR` (default `server/uploads/`) and are never served publicly; they are only available to the family that owns them and to doctors with an active share.
+- **Backups.** Health records cannot be recreated, so back up both halves on a schedule and test a restore:
+  - the database, with MongoDB Atlas backups or a nightly `mongodump --uri "$MONGODB_URI" --gzip --archive=carecircle-$(date +%F).gz`;
+  - the upload folder, copied to separate storage (for example `rclone sync "$UPLOAD_DIR" remote:carecircle-uploads`).
+  Hosts with ephemeral disks (Render free tier, Heroku, most containers) lose files on every deploy: mount a persistent volume and point `UPLOAD_DIR` at it. Cloud object storage (S3) is not built in yet.
+- Users can download all their data and delete their account from **Settings**. The privacy page (`/privacy`) is written in plain words; have it reviewed before real families sign up.
 - Health check: `GET /api/health`.

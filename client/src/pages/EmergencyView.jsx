@@ -16,6 +16,7 @@ import {
   Stethoscope,
   Info,
   Activity,
+  RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import SeverityLabel from '../components/SeverityLabel';
@@ -23,6 +24,8 @@ import useModal from '../hooks/useModal';
 import usePageTitle from '../hooks/usePageTitle';
 import MemberAvatar from '../components/MemberAvatar';
 import Logo from '../components/Logo';
+import api from '../services/api';
+import { useDialog } from '../components/Dialog';
 
 // Allergy severity order, most dangerous first.
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
@@ -49,7 +52,9 @@ const NOT_RECORDED = <span className="text-slate-500 font-normal italic">Not rec
 export default function EmergencyView() {
   const { code } = useParams();
   const navigate = useNavigate();
-  const { user, members } = useAuth();
+  const { user, members, refreshMembers } = useAuth();
+  const dialog = useDialog();
+  const [renewing, setRenewing] = useState(false);
   const isFamilyOwner = Boolean(user && user.role !== 'doctor');
 
   const [profile, setProfile] = useState(null);
@@ -118,6 +123,29 @@ export default function EmergencyView() {
 
   // Only the logged-in owner's own members are ever listed; public visitors see one profile.
   const ownMembers = isFamilyOwner ? (members || []).filter((m) => m.emergencyCode) : [];
+  const ownCurrent = ownMembers.find((m) => m.emergencyCode === code);
+
+  // A new code: use it if a card was lost or the link was shared too widely.
+  const renewCode = async () => {
+    if (!ownCurrent) return;
+    const ok = await dialog.confirm({
+      title: 'Get a new emergency code?',
+      body: `The current link, QR code and any printed wallet card for ${ownCurrent.fullName} will stop working. Print a new card afterwards.`,
+      confirmLabel: 'Get new code',
+      danger: true,
+    });
+    if (!ok) return;
+    setRenewing(true);
+    try {
+      const res = await api.post(`/members/${ownCurrent._id}/emergency-code`);
+      await refreshMembers();
+      navigate(`/emergency/${res.data.member.emergencyCode}`, { replace: true });
+    } catch (err) {
+      await dialog.alert({ title: 'Could not change the code', body: err.response?.data?.message || 'Try again in a moment.' });
+    } finally {
+      setRenewing(false);
+    }
+  };
 
   const allergies = [...(profile?.criticalAllergies || [])].sort(
     (a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9)
@@ -276,6 +304,16 @@ export default function EmergencyView() {
                 <div className="px-4 py-3 rounded-2xl bg-white border border-line text-center">
                   <span className="text-xs font-semibold text-slate-500 block">Emergency code</span>
                   <span className="text-sm tabular-nums font-semibold text-slate-800 block mt-1">{profile.emergencyCode}</span>
+                  {ownCurrent && (
+                    <button
+                      type="button"
+                      onClick={renewCode}
+                      disabled={renewing}
+                      className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-2 cursor-pointer disabled:opacity-50 print:hidden"
+                    >
+                      <RefreshCw className="w-3 h-3" /> {renewing ? 'Changing…' : 'New code'}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

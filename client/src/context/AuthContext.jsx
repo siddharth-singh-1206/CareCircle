@@ -126,6 +126,7 @@ export const AuthProvider = ({ children }) => {
         logout,
         refreshMembers,
         fetchUserProfile,
+        startSession,
       }}
     >
       {children}

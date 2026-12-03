@@ -535,3 +535,88 @@ describe('deleting a member', () => {
     }
   });
 });
+
+describe('account security', () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  test('passwords shorter than 8 characters are refused', async () => {
+    const r = await api('POST', '/auth/register', { body: { name: 'Short', email: email('short'), password: 'abc1234' } });
+    assert.equal(r.status, 400);
+  });
+
+  test('changing the password signs out old sessions and keeps the new one', async () => {
+    const mail = email('change');
+    const reg = await api('POST', '/auth/register', { body: { name: 'Changer', email: mail, password: 'password123' } });
+    const oldToken = reg.data.token;
+    await sleep(1100); // tokens carry whole seconds
+    assert.equal((await api('PUT', '/auth/password', { token: oldToken, body: { currentPassword: 'wrong-pass', newPassword: 'newpassword1' } })).status, 400);
+    const changed = await api('PUT', '/auth/password', { token: oldToken, body: { currentPassword: 'password123', newPassword: 'newpassword1' } });
+    assert.equal(changed.status, 200);
+    assert.equal((await api('GET', '/auth/me', { token: oldToken })).status, 401, 'old session ends');
+    assert.equal((await api('GET', '/auth/me', { token: changed.data.token })).status, 200, 'new session works');
+    assert.equal((await api('POST', '/auth/login', { body: { email: mail, password: 'newpassword1' } })).status, 200);
+  });
+
+  test('sign out everywhere ends the current session', async () => {
+    const fam = await registerFamily('Everywhere');
+    assert.equal((await api('POST', '/auth/logout-all', { token: fam.token })).status, 200);
+    assert.equal((await api('GET', '/auth/me', { token: fam.token })).status, 401);
+  });
+
+  test('password reset: one-time link, same answer for unknown emails', async () => {
+    const mail = email('reset');
+    await api('POST', '/auth/register', { body: { name: 'Resetter', email: mail, password: 'password123' } });
+    const unknown = await api('POST', '/auth/forgot-password', { body: { email: email('nobody') } });
+    assert.equal(unknown.status, 200);
+    assert.equal(unknown.data.devResetUrl, undefined);
+
+    const asked = await api('POST', '/auth/forgot-password', { body: { email: mail.toUpperCase() } });
+    assert.equal(asked.status, 200);
+    assert.equal(asked.data.message, unknown.data.message, 'same message either way');
+    const token = asked.data.devResetUrl.split('/reset-password/')[1];
+
+    assert.equal((await api('POST', '/auth/reset-password', { body: { token: 'x'.repeat(64), password: 'brandnew123' } })).status, 400);
+    const done = await api('POST', '/auth/reset-password', { body: { token, password: 'brandnew123' } });
+    assert.equal(done.status, 200);
+    assert.ok(done.data.token);
+    assert.equal((await api('POST', '/auth/reset-password', { body: { token, password: 'again12345' } })).status, 400, 'link works once');
+    assert.equal((await api('POST', '/auth/login', { body: { email: mail, password: 'brandnew123' } })).status, 200);
+  });
+
+  test('export returns the family data without share secrets', async () => {
+    const fam = await registerFamily('Exporter');
+    const m = await addMember(fam.token);
+    await api('POST', '/shares', { token: fam.token, body: { memberId: m._id, doctorName: 'Dr. X', validityHours: 24, permittedCategories: ['allergies'] } });
+    const r = await api('GET', '/auth/me/export', { token: fam.token });
+    assert.equal(r.status, 200);
+    assert.ok(r.data.members.some((x) => x._id === m._id));
+    assert.equal(r.data.account.password, undefined);
+    for (const g of r.data.doctorShares || []) assert.equal(g.accessToken, undefined);
+  });
+
+  test('deleting the account removes the family, its data and files', async () => {
+    const fam = await registerFamily('Leaver');
+    const m = await addMember(fam.token);
+    const up = await uploadDoc(fam.token, m._id);
+    const file = uploadPath(up.data.document.fileUrl);
+    assert.ok(fs.existsSync(file));
+    assert.equal((await api('DELETE', '/auth/me', { token: fam.token, body: { password: 'wrong-pass' } })).status, 400);
+    assert.equal((await api('DELETE', '/auth/me', { token: fam.token, body: { password: 'password123' } })).status, 200);
+    assert.equal((await api('GET', '/auth/me', { token: fam.token })).status, 401);
+    assert.equal(fs.existsSync(file), false, 'uploaded file deleted');
+    assert.equal(await mongoose.connection.collection('members').countDocuments({ _id: new mongoose.Types.ObjectId(m._id) }), 0);
+  });
+
+  test('emergency codes are long and random, and can be replaced', async () => {
+    const fam = await registerFamily('Coder');
+    const m = await addMember(fam.token);
+    assert.match(m.emergencyCode, /^EMG-[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$/);
+    const r = await api('POST', `/members/${m._id}/emergency-code`, { token: fam.token });
+    assert.equal(r.status, 200);
+    assert.notEqual(r.data.member.emergencyCode, m.emergencyCode);
+    assert.equal((await api('GET', `/emergency/${m.emergencyCode}`)).status, 404, 'old code stops working');
+    assert.equal((await api('GET', `/emergency/${r.data.member.emergencyCode}`)).status, 200);
+    const other = await registerFamily('Other');
+    assert.equal((await api('POST', `/members/${m._id}/emergency-code`, { token: other.token })).status, 403);
+  });
+});

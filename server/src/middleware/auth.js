@@ -31,12 +31,16 @@ const protect = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, getJwtSecret());
-    req.user = await User.findById(decoded.id).select('-password');
+    req.user = await User.findById(decoded.id).select('-password +tokensValidAfter');
     if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'The user belonging to this token no longer exists',
       });
+    }
+    // Signed out everywhere, or the password changed after this token was issued.
+    if (req.user.tokensValidAfter && decoded.iat < Math.floor(req.user.tokensValidAfter.getTime() / 1000)) {
+      return res.status(401).json({ success: false, message: 'Your session has ended. Please sign in again.' });
     }
 
     // Attach family ID for tenancy isolation
