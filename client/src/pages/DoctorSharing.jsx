@@ -39,9 +39,9 @@ const VALIDITY = [
   [720, '30 days'],
 ];
 const STATUS_STYLE = {
-  pending: 'bg-amber-100 text-amber-800',
+  pending: 'bg-brand-50 text-brand-800 border border-brand-200',
   active: 'bg-emerald-100 text-emerald-800',
-  rejected: 'bg-rose-100 text-rose-800',
+  rejected: 'bg-slate-200 text-slate-700',
   revoked: 'bg-slate-200 text-slate-700',
   expired: 'bg-slate-200 text-slate-700',
 };
@@ -248,26 +248,50 @@ export default function DoctorSharing() {
     const docTitles = (g.permittedDocuments || [])
       .map((id) => docs.find((d) => d._id === String(id?._id || id))?.title)
       .filter(Boolean);
+    const live = g.status === 'active' || g.status === 'pending';
+    const start = new Date(g.createdAt).getTime();
+    const end = new Date(g.expiresAt).getTime();
+    const left = Math.max(0, Math.min(1, (end - Date.now()) / (end - start || 1)));
     return (
-      <div className="bg-white rounded-2xl p-5 space-y-3 border border-line">
+      <div className={`rounded-2xl p-5 space-y-3 border border-line ${live ? 'bg-white' : 'bg-white/60'}`}>
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-          <div>
+          <div className="flex items-start gap-3 min-w-0">
+            <span
+              className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${live ? 'bg-brand-50 text-brand-800' : 'bg-slate-100 text-slate-500'}`}
+              aria-hidden="true"
+            >
+              <Stethoscope className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <Stethoscope className="w-4 h-4 text-brand-600" />
-              <h3 className="text-base font-semibold text-slate-900">{g.doctorName}</h3>
+              <h3 className={`text-base font-semibold ${live ? 'text-slate-900' : 'text-slate-600'}`}>{g.doctorName}</h3>
               <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_STYLE[g.status]}`}>{STATUS_LABEL[g.status]}</span>
-              {g.urgency === 'urgent' && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Urgent</span>}
+              {g.urgency === 'urgent' && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">Urgent</span>}
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               Patient: <strong className="text-slate-700">{g.memberId?.fullName || '—'}</strong>
               {g.doctorEmail ? ` • ${g.doctorEmail}` : ''}
             </p>
+            </div>
           </div>
           <div className="text-xs text-slate-500 flex items-center gap-1 shrink-0">
             <Clock className="w-3.5 h-3.5" />
-            {g.status === 'active' || g.status === 'pending' ? `Expires ${fmtDateTime(g.expiresAt)}` : `Created ${fmtDateTime(g.createdAt)}`}
+            {live ? `Expires ${fmtDateTime(g.expiresAt)}` : `Created ${fmtDateTime(g.createdAt)}`}
           </div>
         </div>
+
+        {g.status === 'active' && (
+          <div
+            className="h-1.5 rounded-full bg-slate-100 overflow-hidden"
+            role="meter"
+            aria-label="Time left on this share"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(left * 100)}
+          >
+            <div className="h-full rounded-full bg-brand-600" style={{ width: `${left * 100}%` }} />
+          </div>
+        )}
 
         {g.chiefComplaint && (
           <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-xl">
@@ -280,7 +304,7 @@ export default function DoctorSharing() {
           {(g.permittedCategories || [])
             .filter((c) => c !== 'overview')
             .map((c) => (
-              <span key={c} className="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-600 text-xs font-semibold">
+              <span key={c} className="px-2 py-0.5 rounded-lg bg-canvas border border-line text-slate-700 text-xs font-semibold">
                 {CATEGORY_LABELS[c] || c}
               </span>
             ))}
@@ -288,7 +312,7 @@ export default function DoctorSharing() {
         {docTitles.length > 0 && <p className="text-xs text-slate-500">Only these documents: {docTitles.join(', ')}</p>}
 
         {g.status === 'rejected' && (
-          <p className="text-sm text-rose-800 bg-rose-50 p-3 rounded-xl">
+          <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-xl">
             <strong>Declined:</strong> {g.rejectionReason || 'No reason given.'}
             {g.referralDoctor && (
               <>
@@ -319,11 +343,11 @@ export default function DoctorSharing() {
           </div>
         )}
 
-        <div className="flex items-center gap-2 pt-2 border-t border-slate-100 flex-wrap">
+        <div className="flex items-center gap-2 pt-3 border-t border-line flex-wrap">
           {g.status === 'active' && (
             <button
               onClick={() => copy(g)}
-              className="px-3 py-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 text-white text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               {copied === g._id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               {copied === g._id ? 'Link copied' : 'Copy access link'}
@@ -332,7 +356,7 @@ export default function DoctorSharing() {
           {(g.status === 'active' || g.status === 'pending') && (
             <button
               onClick={() => revoke(g)}
-              className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-white border border-line hover:border-red-300 hover:bg-red-50 text-red-700 text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Ban className="w-3.5 h-3.5" /> {g.status === 'pending' ? 'Cancel request' : 'Revoke access'}
             </button>

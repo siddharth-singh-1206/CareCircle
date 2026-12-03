@@ -291,7 +291,7 @@ export default function Dashboard() {
                         return (
                           <li
                             key={key}
-                            className={`flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 p-2.5 rounded-xl ${d.status === 'taken' ? 'bg-emerald-50/60' : 'hover:bg-slate-50'}`}
+                            className={`flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 p-2.5 rounded-xl transition-colors duration-300 ${d.status === 'taken' ? 'bg-emerald-50/60' : 'hover:bg-slate-50'}`}
                           >
                             <MemberAvatar member={who} name={memberName(d.member)} size="sm" />
                             <div className="min-w-0 flex-1">
@@ -327,7 +327,7 @@ export default function Dashboard() {
                               </div>
                             ) : (
                               <span
-                                className={`inline-flex items-center gap-1 text-sm font-semibold shrink-0 ${
+                                className={`inline-flex items-center gap-1 text-sm font-semibold shrink-0 animate-settle ${
                                   d.status === 'taken' ? 'text-emerald-800' : 'text-slate-600'
                                 }`}
                               >

@@ -12,6 +12,7 @@ import {
   XCircle,
   Share2,
   Folder,
+  Image as ImageIcon,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -24,6 +25,15 @@ import MemberAvatar, { memberTone } from '../components/MemberAvatar';
 
 export const DOC_CATEGORIES = ['Prescription', 'Lab Report', 'Scan/X-Ray', 'Discharge Summary', 'Vaccine Certificate', 'Other'];
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx';
+
+// What kind of file it is, from its type or name, for the tile on each card.
+const fileKind = (d) => {
+  const t = `${d.fileType || ''} ${d.fileName || ''}`.toLowerCase();
+  if (t.includes('pdf')) return { label: 'PDF', image: false };
+  if (/image|\.(jpe?g|png|webp)/.test(t)) return { label: 'Image', image: true };
+  if (/word|\.docx?/.test(t)) return { label: 'Word', image: false };
+  return { label: 'File', image: false };
+};
 const MAX_BYTES = 15 * 1024 * 1024;
 
 const fmtSize = (bytes) => {
@@ -330,10 +340,11 @@ export default function Documents() {
                 {visible.map((d) => {
                   const busy = busyId === d._id;
                   return (
-                    <div key={d._id} className="p-4 rounded-2xl border border-line bg-white hover:border-brand-300 transition-colors space-y-2">
+                    <div key={d._id} className="p-4 rounded-2xl border border-line bg-white hover:border-brand-300 transition-colors space-y-3">
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
-                          <FileText className="w-5 h-5" />
+                        <div className="w-14 h-16 rounded-xl bg-canvas border border-line text-brand-800 flex flex-col items-center justify-center gap-1 shrink-0">
+                          {fileKind(d).image ? <ImageIcon className="w-5 h-5" /> : <FileText className="w-5 h-5" />}
+                          <span className="text-xs font-bold text-slate-600">{fileKind(d).label}</span>
                         </div>
                         <div className="min-w-0 flex-1">
                           <span className="text-sm font-semibold text-brand-700">{labelOf(d.category)}</span>
@@ -347,26 +358,26 @@ export default function Documents() {
                           {d.notes && <p className="text-xs text-slate-600 mt-1">{d.notes}</p>}
                         </div>
                       </div>
-                      <div className="flex items-center gap-1 pt-2 border-t border-slate-100">
+                      <div className="flex items-center gap-1 pt-3 border-t border-line">
                         <button
                           disabled={busy}
                           onClick={() => openDoc(d)}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-brand-600 hover:bg-brand-50 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg text-sm font-semibold text-brand-800 bg-brand-50 hover:bg-brand-100 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                         >
-                          <Eye className="w-3.5 h-3.5" /> View
+                          <Eye className="w-4 h-4" /> View
                         </button>
                         <button
                           disabled={busy}
                           onClick={() => downloadDoc(d)}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                         >
-                          <Download className="w-3.5 h-3.5" /> Download
+                          <Download className="w-4 h-4" /> Download
                         </button>
                         <Link
                           to={`/doctor-sharing?member=${memberOf(d)}&doc=${d._id}`}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 flex items-center gap-1"
+                          className="px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-1.5"
                         >
-                          <Share2 className="w-3.5 h-3.5" /> Share
+                          <Share2 className="w-4 h-4" /> Share
                         </Link>
                         <button
                           disabled={busy}

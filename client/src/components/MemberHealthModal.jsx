@@ -52,12 +52,14 @@ const initials = (name = '') =>
     .map((p) => p[0].toUpperCase())
     .join('') || '?';
 
-const Section = ({ icon: Icon, iconClass, title, right, onAdd, addLabel, children }) => (
-  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 space-y-3">
-    <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-      <div className="flex items-center gap-2">
-        <Icon className={`w-4 h-4 ${iconClass}`} />
-        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+const Section = ({ id, icon: Icon, iconClass, title, right, onAdd, addLabel, children }) => (
+  <section id={id} className="bg-white rounded-2xl p-4 sm:p-5 border border-line space-y-3 scroll-mt-16">
+    <div className="flex items-center justify-between gap-3 pb-3 border-b border-line">
+      <div className="flex items-center gap-2.5">
+        <span className="w-8 h-8 rounded-lg bg-canvas flex items-center justify-center shrink-0" aria-hidden="true">
+          <Icon className={`w-4 h-4 ${iconClass}`} />
+        </span>
+        <h3 className="text-base font-semibold text-slate-900">{title}</h3>
       </div>
       <div className="flex items-center gap-2">
         {right}
@@ -65,16 +67,16 @@ const Section = ({ icon: Icon, iconClass, title, right, onAdd, addLabel, childre
           <button
             type="button"
             onClick={onAdd}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-600 text-xs font-semibold cursor-pointer print:hidden"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-line hover:border-brand-300 text-brand-800 text-sm font-semibold cursor-pointer print:hidden"
           >
-            <Plus className="w-3 h-3" />
+            <Plus className="w-3.5 h-3.5" />
             <span>{addLabel || 'Add'}</span>
           </button>
         )}
       </div>
     </div>
     {children}
-  </div>
+  </section>
 );
 
 const DeleteBtn = ({ onClick, label = 'Delete' }) => (
@@ -323,14 +325,14 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
       >
         {/* Header */}
         <div className="bg-brand-900 text-white p-5 sm:p-6 flex items-start justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-4">
-            <MemberAvatar member={m} size="xl" className="ring-4 ring-white/15" />
+          <div className="flex items-center gap-4 min-w-0">
+            <MemberAvatar member={m} size="xl" className="ring-4 ring-white/15 hidden sm:inline-flex" />
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-xl sm:text-2xl font-bold tracking-tight">{m.fullName}</h2>
                 <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-brand-50 text-sm font-semibold">{m.relation}</span>
               </div>
-              <p className="text-sm text-white/80 mt-1 flex items-center gap-3 flex-wrap">
+              <p className="text-sm text-white/80 mt-1 flex items-center gap-x-3 gap-y-1 flex-wrap">
                 {age !== null && (
                   <span>
                     Age: <strong className="text-white font-semibold">{age} yrs</strong>
@@ -377,6 +379,28 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
 
           {!loading && !error && (
             <>
+              <nav
+                aria-label="Profile sections"
+                className="sticky -top-5 sm:-top-6 z-10 -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 px-5 sm:px-6 py-3 bg-canvas/95 backdrop-blur border-b border-line flex gap-2 overflow-x-auto no-scrollbar print:hidden"
+              >
+                {[
+                  ['mh-meds', 'Medicines', meds.length],
+                  ['mh-allergies', 'Allergies', allergies.length],
+                  ['mh-conditions', 'Conditions', conditions.length],
+                  ['mh-history', 'Treatments', null],
+                  ['mh-docs', 'Documents', docs.length],
+                ].map(([id, label, n]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-line hover:border-brand-300 text-sm font-semibold text-slate-700 cursor-pointer"
+                  >
+                    {label}
+                    {n !== null && <span className="text-slate-500 font-normal tabular-nums">{n}</span>}
+                  </button>
+                ))}
+              </nav>
               {/* Emergency contact */}
               <div className="bg-white rounded-2xl p-4 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -410,7 +434,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
               </div>
 
               {/* Doctor & notes */}
-              <Section icon={Stethoscope} iconClass="text-brand-600" title="Primary doctor & doctor notes">
+              <Section icon={Stethoscope} iconClass="text-brand-700" title="Primary doctor & doctor notes">
                 {doctor.name ? (
                   <div className="text-sm">
                     <h4 className="text-base font-semibold text-slate-900">{doctor.name}</h4>
@@ -439,8 +463,9 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
 
               {/* Medications */}
               <Section
+                id="mh-meds"
                 icon={Pill}
-                iconClass="text-brand-500"
+                iconClass="text-brand-700"
                 title="Active medicines"
                 right={<span className="text-sm font-semibold text-slate-500">{meds.length}</span>}
               >
@@ -469,7 +494,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
               </Section>
 
               {/* Allergies */}
-              <Section icon={AlertTriangle} iconClass="text-rose-500" title="Allergies" onAdd={() => startAdding('allergy')}>
+              <Section id="mh-allergies" icon={AlertTriangle} iconClass="text-red-600" title="Allergies" onAdd={() => startAdding('allergy')}>
                 {formFor('allergy')}
                 {allergies.length > 0 ? (
                   <div className="space-y-2">
@@ -493,8 +518,9 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
 
               {/* Conditions & vitals */}
               <Section
+                id="mh-conditions"
                 icon={Activity}
-                iconClass="text-brand-600"
+                iconClass="text-brand-700"
                 title="Conditions & latest vitals"
                 right={
                   <button
@@ -576,7 +602,7 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
               </Section>
 
               {/* History */}
-              <Section icon={History} iconClass="text-brand-900" title="Surgeries & past treatments" onAdd={() => startAdding('surgery')}>
+              <Section id="mh-history" icon={History} iconClass="text-brand-800" title="Surgeries & past treatments" onAdd={() => startAdding('surgery')}>
                 {formFor('surgery')}
                 {surgeries.length > 0 ? (
                   <div className="space-y-2">
@@ -607,8 +633,9 @@ export default function MemberHealthModal({ isOpen, onClose, member, onSelectDas
 
               {/* Recent documents */}
               <Section
+                id="mh-docs"
                 icon={FileText}
-                iconClass="text-brand-600"
+                iconClass="text-brand-700"
                 title="Recent documents"
                 right={<span className="text-sm font-semibold text-slate-500">{docs.length}</span>}
               >

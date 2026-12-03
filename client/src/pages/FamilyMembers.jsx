@@ -441,9 +441,9 @@ export default function FamilyMembers() {
                 <button
                   type="button"
                   onClick={() => setSelectedDossierMember(member)}
-                  className="w-full py-2.5 bg-brand-900 hover:bg-brand-800 text-white rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 bg-white border border-line hover:border-brand-300 hover:bg-brand-50 text-brand-800 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <User className="w-3.5 h-3.5" />
+                  <User className="w-4 h-4" />
                   <span>View profile</span>
                 </button>
               </div>

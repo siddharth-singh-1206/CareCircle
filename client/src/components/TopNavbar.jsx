@@ -5,6 +5,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { localDate } from '../pages/Medications';
 import { fmtDateTime as fmtWhen, labelOf } from '../utils/format';
+import { initialsOf } from './MemberAvatar';
 
 const LOW_STOCK = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -215,7 +216,7 @@ export default function TopNavbar({ onMenu }) {
     return out.slice(0, 12);
   }, [query, members, searchData]);
 
-  const initial = (user?.name || '?').replace(/^Dr\.?\s*/i, '').trim().charAt(0).toUpperCase();
+  const initial = initialsOf(user?.name || '');
 
   const handleLogout = () => {
     logout();
@@ -350,7 +351,7 @@ export default function TopNavbar({ onMenu }) {
               setShowProfileMenu((p) => !p);
               setShowNotifications(false);
             }}
-            className="w-8 h-8 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold ring-2 ring-white hover:ring-brand-100 transition-shadow flex items-center justify-center cursor-pointer"
             title={user?.name || ''}
           >
             {initial}
