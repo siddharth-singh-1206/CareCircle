@@ -5,8 +5,8 @@ import { HeartHandshake, LogIn, Sparkles, AlertCircle, Stethoscope, Users } from
 
 export default function Login() {
   const [role, setRole] = useState('family'); // 'family' | 'doctor'
-  const [email, setEmail] = useState('siddharth@carecircle.com');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
@@ -15,13 +15,6 @@ export default function Login() {
   const handleRoleSwitch = (newRole) => {
     setRole(newRole);
     setError('');
-    if (newRole === 'doctor') {
-      setEmail('dr.mehta@apollo.com');
-      setPassword('password123');
-    } else {
-      setEmail('siddharth@carecircle.com');
-      setPassword('password123');
-    }
   };
 
   const handleLogin = async (e) => {
@@ -31,7 +24,8 @@ export default function Login() {
     try {
       const res = await login(email, password, role === 'doctor' ? 'doctor' : 'family_owner');
       if (res.success) {
-        if (role === 'doctor') {
+        // Go by the account's real role, whichever tab was used to sign in.
+        if (res.user?.role === 'doctor') {
           navigate('/doctor');
         } else {
           navigate('/');
@@ -40,7 +34,7 @@ export default function Login() {
         setError(res.message || 'Invalid email or password');
       }
     } catch (err) {
-      setError(err.message || 'Login failed. Please check backend server.');
+      setError('Login failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -122,7 +116,7 @@ export default function Login() {
             <input
               type="email"
               required
-              placeholder={role === 'doctor' ? 'dr.mehta@apollo.com' : 'siddharth@carecircle.com'}
+              placeholder={role === 'doctor' ? 'doctor@hospital.com' : 'you@example.com'}
               className="w-full px-4 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] focus:bg-white transition-all font-medium"
               value={email}
               onChange={(e) => setEmail(e.target.value)}

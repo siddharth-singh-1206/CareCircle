@@ -48,7 +48,7 @@ CareCircle is a centralized, role-based, privacy-first family health management 
 ---
 
 ## 🛠️ Technology Stack
-- **Frontend**: React.js (Vite), Tailwind CSS, Lucide React, QRCode.react, React Router v6, Axios
+- **Frontend**: React.js (Vite), Tailwind CSS, Lucide React, QRCode.react, React Router v7, Axios
 - **Backend**: Node.js, Express.js REST API
 - **Database**: MongoDB with Mongoose ODM
 - **Authentication & Security**: JSON Web Tokens (JWT) + bcryptjs password hashing
@@ -78,9 +78,40 @@ npm install
 npm run dev      # Starts Vite development server on http://localhost:5173
 ```
 
-### 4. Viva / Demo Credentials
-- **Family Owner Email**: `siddharth@carecircle.com`
-- **Password**: `password123`
-- Click the **"Fill Viva / Demo Account"** button on the Login page for one-click access!
-- **Demo Doctor Access Link**: `http://localhost:5173/doctor-access/demo-doctor-grant-ramesh`
-- **Demo Emergency SOS QR Page**: `http://localhost:5173/emergency/EMG-RAMESH74`
+### 4. Demo Accounts (after `npm run seed`)
+- **Family owner**: `siddharth@carecircle.com` / `password123`
+- **Doctor**: `dr.mehta@apollo.com` / `password123`
+- In development (`npm run dev`) the login page has a quick-fill button for these accounts. Production builds do not include it.
+- **Demo doctor share link**: `http://localhost:5173/doctor-access/demo-doctor-grant-ramesh`
+- **Demo emergency page**: `http://localhost:5173/emergency/EMG-RAMESH74`
+
+> `npm run seed` deletes **all** data before inserting the demo family. It refuses to run when `NODE_ENV=production`.
+
+---
+
+## 🚢 Running in Production
+
+The API serves the built React app, so one Node process on one port runs everything.
+
+```bash
+# from the repository root
+npm run install:all     # installs server and client dependencies (npm ci)
+npm run build           # builds the client into client/dist
+npm start               # starts the server (serves the API and client/dist)
+```
+
+Set these in `server/.env` (see `server/.env.example`):
+
+| Variable | Notes |
+|---|---|
+| `NODE_ENV` | `production` |
+| `PORT` | Port to listen on (default 5000) |
+| `MONGODB_URI` | MongoDB connection string. The server exits if it cannot connect. |
+| `JWT_SECRET` | **Required.** Long random value. The server will not start without it. |
+| `CLIENT_URL` | Only if the client is hosted on a different origin (comma-separated). |
+| `TRUST_PROXY` | `1` when behind a reverse proxy, so rate limiting sees real client IPs. |
+
+Notes:
+- Serve over **HTTPS** (put Nginx, Caddy or your host's proxy in front). Health data must not travel over plain HTTP.
+- Uploaded files are stored in `server/uploads/` and are never served publicly; they are only available to the family that owns them and to doctors with an active share. Back up this folder together with the database, and use persistent storage on hosts with ephemeral disks.
+- Health check: `GET /api/health`.

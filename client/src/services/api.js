@@ -16,16 +16,16 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Interceptor to handle session expiration
+// A 401 on a request that carried a token means the session is no longer valid
+// (expired, or the account is gone). Clear it and let the app send the user to login.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      // If unauthorized, remove token if it was a protected request
-      if (window.location.pathname !== '/login' && window.location.pathname !== '/register' && !window.location.pathname.startsWith('/emergency') && !window.location.pathname.startsWith('/doctor-access')) {
-        localStorage.removeItem('carecircle_token');
-        localStorage.removeItem('carecircle_user');
-      }
+    const sentToken = Boolean(error.config?.headers?.Authorization);
+    if (sentToken && error.response?.status === 401) {
+      localStorage.removeItem('carecircle_token');
+      localStorage.removeItem('carecircle_user');
+      window.dispatchEvent(new Event('carecircle:session-expired'));
     }
     return Promise.reject(error);
   }

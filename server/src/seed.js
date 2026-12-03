@@ -10,6 +10,13 @@ const AccessGrant = require('./models/AccessGrant');
 
 dotenv.config();
 
+// The seed deletes ALL data before inserting the demo family. Never let it run
+// against a production database by accident.
+if (process.env.NODE_ENV === 'production' && !process.argv.includes('--force')) {
+  console.error('Refusing to seed: NODE_ENV is production and seeding deletes all data. Use --force only on a throwaway database.');
+  process.exit(1);
+}
+
 const seedData = async () => {
   try {
     const connUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/carecircle';
