@@ -1,7 +1,6 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import Sidebar from './components/Sidebar';
 import TopNavbar from './components/TopNavbar';
 import Dashboard from './pages/Dashboard';
 import FamilyMembers from './pages/FamilyMembers';
@@ -14,13 +13,19 @@ import DoctorPortal from './pages/DoctorPortal';
 import DoctorDashboard from './pages/DoctorDashboard';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import BottomNav from './components/BottomNav';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import Settings from './pages/Settings';
+import Privacy from './pages/Privacy';
+import { Heart } from 'lucide-react';
 
 // Protected Route wrapper
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7FAF9] text-[#013A40] text-sm font-semibold">
+      <div className="min-h-screen flex items-center justify-center bg-canvas text-brand-900 text-base font-semibold">
         Loading CareCircle...
       </div>
     );
@@ -40,22 +45,26 @@ const HomeDispatcher = () => {
   return <Dashboard />;
 };
 
-// Main App Layout matching the screenshot: Left Sidebar + Top Navbar + Main Content
+// App shell: sidebar (a drawer below lg) + top bar + page content.
 const Layout = ({ children }) => {
+  const { user } = useAuth();
+  const hasBottomNav = user && user.role !== 'doctor';
   return (
-    <div className="min-h-screen bg-[#EDF5F4] flex flex-row text-slate-800">
-      {/* Left Deep Teal Sidebar */}
-      <Sidebar />
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <TopNavbar />
-        <main className="flex-1 overflow-y-auto">{children}</main>
-        <footer className="border-t border-slate-200/80 py-3.5 px-8 text-center sm:text-left text-[11px] text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2 bg-white">
-          <span className="font-semibold text-[#013A40]">CareCircle • Family Health Management Platform</span>
-          <span>GLA University Mathura (2026-27)</span>
-        </footer>
-      </div>
+    <div className={`min-h-screen flex flex-col text-slate-800 ${hasBottomNav ? 'pb-16 lg:pb-0' : ''}`}>
+      <TopNavbar />
+      <main className="flex-1">{children}</main>
+      <footer className="py-6 px-4 sm:px-6 text-sm text-slate-500 print:hidden">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1">
+          <span className="inline-flex items-center gap-2">
+            <Heart className="w-4 h-4 fill-brand-300 text-brand-300" aria-hidden="true" /> Your circle. Our care.
+          </span>
+          <span className="text-xs inline-flex items-center gap-3">
+            <Link to="/privacy" className="underline underline-offset-2 hover:text-slate-700">Privacy</Link>
+            GLA University Mathura (2026-27)
+          </span>
+        </div>
+      </footer>
+      <BottomNav />
     </div>
   );
 };
@@ -71,6 +80,9 @@ export default function App() {
           <Route path="/doctor-access/:token" element={<DoctorPortal />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password/:token" element={<ResetPassword />} />
+          <Route path="/privacy" element={<Privacy />} />
 
           {/* Main App Routes with Role Dispatcher */}
           <Route
@@ -139,6 +151,17 @@ export default function App() {
               <ProtectedRoute>
                 <Layout>
                   <DoctorDirectory />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <Settings />
                 </Layout>
               </ProtectedRoute>
             }

@@ -5,11 +5,13 @@ const Member = require('../models/Member');
 const HealthRecord = require('../models/HealthRecord');
 const Medication = require('../models/Medication');
 const Document = require('../models/Document');
-const { protect } = require('../middleware/auth');
+const AccessGrant = require('../models/AccessGrant');
+const { removeUpload } = require('../utils/files');
+const { protect, requireFamily, isSameFamily } = require('../middleware/auth');
 
 // @route   GET /api/members
 // @desc    List all members in the family
-router.get('/', protect, async (req, res) => {
+router.get('/', protect, requireFamily, async (req, res) => {
   try {
     const family = await Family.findOne({ ownerId: req.user._id });
     if (!family) {
@@ -18,13 +20,13 @@ router.get('/', protect, async (req, res) => {
     const members = await Member.find({ familyId: family._id }).sort({ createdAt: 1 });
     res.status(200).json({ success: true, count: members.length, members });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 
 // @route   GET /api/members/:id
 // @desc    Get single member with full health profile overview
-router.get('/:id', protect, async (req, res) => {
+router.get('/:id', protect, requireFamily, async (req, res) => {
   try {
     const member = await Member.findById(req.params.id);
     if (!member) {
@@ -32,17 +34,18 @@ router.get('/:id', protect, async (req, res) => {
     }
 
     // Tenancy check: Ensure member belongs to requester's family
-    if (req.userFamilyId && member.familyId.toString() !== req.userFamilyId.toString()) {
+    if (!isSameFamily(req, member.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: Access to this profile is restricted to family owner' });
     }
 
     // Get aggregated statistics
-    const [allergies, chronicConditions, activeMeds, recentDocs, vitals] = await Promise.all([
+    const [allergies, chronicConditions, activeMeds, recentDocs, vitals, surgeries] = await Promise.all([
       HealthRecord.find({ memberId: member._id, type: 'allergy' }),
       HealthRecord.find({ memberId: member._id, type: 'chronic_condition' }),
       Medication.find({ memberId: member._id, isActive: true }),
       Document.find({ memberId: member._id }).sort({ recordDate: -1 }).limit(5),
       HealthRecord.find({ memberId: member._id, type: 'vital' }).sort({ createdAt: -1 }).limit(5),
+      HealthRecord.find({ memberId: member._id, type: 'surgery' }).sort({ diagnosedDate: -1 }),
     ]);
 
     res.status(200).json({
@@ -59,15 +62,16 @@ router.get('/:id', protect, async (req, res) => {
       activeMeds,
       recentDocs,
       vitals,
+      surgeries,
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 
 // @route   POST /api/members
 // @desc    Add new family member
-router.post('/', protect, async (req, res) => {
+router.post('/', protect, requireFamily, async (req, res) => {
   try {
     let family = await Family.findOne({ ownerId: req.user._id });
     if (!family) {
@@ -86,6 +90,7 @@ router.post('/', protect, async (req, res) => {
       emergencyContact,
       primaryDoctor,
       insuranceInfo,
+      isEmergencyEnabled,
     } = req.body;
 
     const member = await Member.create({
@@ -98,6 +103,7 @@ router.post('/', protect, async (req, res) => {
       emergencyContact,
       primaryDoctor,
       insuranceInfo,
+      isEmergencyEnabled: isEmergencyEnabled !== false,
     });
 
     family.members.push(member._id);
@@ -105,13 +111,13 @@ router.post('/', protect, async (req, res) => {
 
     res.status(201).json({ success: true, member });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 
 // @route   PUT /api/members/:id
 // @desc    Update member profile
-router.put('/:id', protect, async (req, res) => {
+router.put('/:id', protect, requireFamily, async (req, res) => {
   try {
     let member = await Member.findById(req.params.id);
     if (!member) {
@@ -119,7 +125,7 @@ router.put('/:id', protect, async (req, res) => {
     }
 
     // Tenancy check: Ensure member belongs to requester's family
-    if (req.userFamilyId && member.familyId.toString() !== req.userFamilyId.toString()) {
+    if (!isSameFamily(req, member.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot modify members of another family' });
     }
 
@@ -149,13 +155,32 @@ router.put('/:id', protect, async (req, res) => {
 
     res.status(200).json({ success: true, member });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
+  }
+});
+
+// @route   POST /api/members/:id/emergency-code
+// @desc    Replace the emergency code (old links and printed QR codes stop working)
+router.post('/:id/emergency-code', protect, requireFamily, async (req, res) => {
+  try {
+    const member = await Member.findById(req.params.id);
+    if (!member) {
+      return res.status(404).json({ success: false, message: 'Member not found' });
+    }
+    if (!isSameFamily(req, member.familyId)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: You cannot modify members of another family' });
+    }
+    member.emergencyCode = Member.newEmergencyCode();
+    await member.save();
+    res.status(200).json({ success: true, member });
+  } catch (err) {
+    res.status(err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 
 // @route   DELETE /api/members/:id
 // @desc    Delete member and associated medical data
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', protect, requireFamily, async (req, res) => {
   try {
     const member = await Member.findById(req.params.id);
     if (!member) {
@@ -163,21 +188,26 @@ router.delete('/:id', protect, async (req, res) => {
     }
 
     // Tenancy check: Ensure member belongs to requester's family
-    if (req.userFamilyId && member.familyId.toString() !== req.userFamilyId.toString()) {
+    if (!isSameFamily(req, member.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot delete members of another family' });
     }
 
+    // Everything about this person goes: records, medicines, documents and their
+    // files, and every doctor share (so share links stop working at once).
+    const docs = await Document.find({ memberId: member._id }).select('fileUrl');
     await Promise.all([
-      Member.findByIdAndDelete(req.params.id),
-      HealthRecord.deleteMany({ memberId: req.params.id }),
-      Medication.deleteMany({ memberId: req.params.id }),
-      Document.deleteMany({ memberId: req.params.id }),
+      Member.findByIdAndDelete(member._id),
+      HealthRecord.deleteMany({ memberId: member._id }),
+      Medication.deleteMany({ memberId: member._id }),
+      Document.deleteMany({ memberId: member._id }),
+      AccessGrant.deleteMany({ memberId: member._id }),
       Family.updateOne({ _id: member.familyId }, { $pull: { members: member._id } }),
     ]);
+    await Promise.all(docs.map((d) => removeUpload(d.fileUrl)));
 
-    res.status(200).json({ success: true, message: 'Member and health records deleted' });
+    res.status(200).json({ success: true, message: 'Member and all their health information deleted' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 

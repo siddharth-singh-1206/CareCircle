@@ -1,7 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
+import { DialogProvider } from './components/Dialog';
 import './index.css';
+import './dark.css';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -17,25 +19,23 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#EDF5F4] p-6 text-slate-800">
-          <div className="bg-white rounded-3xl p-8 max-w-lg w-full shadow-lg border border-slate-100 text-center space-y-4">
+        <div className="min-h-screen flex items-center justify-center bg-canvas p-6 text-slate-800">
+          <div className="bg-white rounded-2xl p-8 max-w-lg w-full shadow-pop border border-slate-100 text-center space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
               ⚠️
             </div>
-            <h2 className="text-xl font-black text-slate-900">CareCircle View Notice</h2>
-            <p className="text-xs text-slate-500">
-              {this.state.error?.message || 'A temporary display exception occurred while loading this view.'}
+            <h2 className="text-xl font-bold text-slate-900">Something went wrong</h2>
+            <p className="text-sm text-slate-500">
+              {this.state.error?.message || 'This page could not be shown.'}
             </p>
             <div className="pt-2 flex justify-center gap-3">
               <button
                 onClick={() => {
-                  localStorage.removeItem('carecircle_family_consultations');
-                  localStorage.removeItem('carecircle_doctor_requests');
                   window.location.reload();
                 }}
-                className="px-4 py-2 bg-[#013A40] text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
+                className="px-4 py-2 bg-brand-900 text-white text-sm font-semibold rounded-xl cursor-pointer"
               >
-                Reset Local Cache & Reload
+                Reload
               </button>
             </div>
           </div>
@@ -49,7 +49,9 @@ class ErrorBoundary extends React.Component {
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <App />
+      <DialogProvider>
+        <App />
+      </DialogProvider>
     </ErrorBoundary>
   </React.StrictMode>
 );

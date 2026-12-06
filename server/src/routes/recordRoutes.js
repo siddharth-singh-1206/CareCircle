@@ -3,19 +3,17 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const HealthRecord = require('../models/HealthRecord');
 const Member = require('../models/Member');
-const { protect } = require('../middleware/auth');
+const { protect, requireFamily, isSameFamily } = require('../middleware/auth');
 
 // @route   GET /api/records
 // @desc    Get health records, filterable by memberId and type
-router.get('/', protect, async (req, res) => {
+router.get('/', protect, requireFamily, async (req, res) => {
   try {
     const { memberId, type } = req.query;
     const filter = {};
 
     // Tenancy isolation
-    if (req.userFamilyId) {
-      filter.familyId = req.userFamilyId;
-    }
+    filter.familyId = req.userFamilyId;
 
     if (memberId) {
       if (!mongoose.Types.ObjectId.isValid(memberId)) {
@@ -28,13 +26,13 @@ router.get('/', protect, async (req, res) => {
     const records = await HealthRecord.find(filter).sort({ createdAt: -1 });
     res.status(200).json({ success: true, count: records.length, records });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 
 // @route   POST /api/records
 // @desc    Create new health record (allergy, condition, surgery, vital, vaccination)
-router.post('/', protect, async (req, res) => {
+router.post('/', protect, requireFamily, async (req, res) => {
   try {
     const { memberId, type, title, severity, diagnosedDate, notes, vitalData, vaccineData, isOngoing } = req.body;
 
@@ -44,7 +42,7 @@ router.post('/', protect, async (req, res) => {
     }
 
     // Tenancy check
-    if (req.userFamilyId && member.familyId.toString() !== req.userFamilyId.toString()) {
+    if (!isSameFamily(req, member.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot add records to another family' });
     }
 
@@ -54,7 +52,7 @@ router.post('/', protect, async (req, res) => {
       type,
       title,
       severity,
-      diagnosedDate: diagnosedDate || Date.now(),
+      diagnosedDate: diagnosedDate || undefined,
       notes,
       vitalData,
       vaccineData,
@@ -63,13 +61,13 @@ router.post('/', protect, async (req, res) => {
 
     res.status(201).json({ success: true, record });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 
 // @route   PUT /api/records/:id
 // @desc    Update health record
-router.put('/:id', protect, async (req, res) => {
+router.put('/:id', protect, requireFamily, async (req, res) => {
   try {
     let record = await HealthRecord.findById(req.params.id);
     if (!record) {
@@ -77,7 +75,7 @@ router.put('/:id', protect, async (req, res) => {
     }
 
     // Tenancy check
-    if (req.userFamilyId && record.familyId.toString() !== req.userFamilyId.toString()) {
+    if (!isSameFamily(req, record.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot modify records of another family' });
     }
 
@@ -105,13 +103,13 @@ router.put('/:id', protect, async (req, res) => {
 
     res.status(200).json({ success: true, record });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 
 // @route   DELETE /api/records/:id
 // @desc    Delete health record
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', protect, requireFamily, async (req, res) => {
   try {
     const record = await HealthRecord.findById(req.params.id);
     if (!record) {
@@ -119,14 +117,14 @@ router.delete('/:id', protect, async (req, res) => {
     }
 
     // Tenancy check
-    if (req.userFamilyId && record.familyId.toString() !== req.userFamilyId.toString()) {
+    if (!isSameFamily(req, record.familyId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: You cannot delete records of another family' });
     }
 
     await HealthRecord.findByIdAndDelete(req.params.id);
     res.status(200).json({ success: true, message: 'Record deleted' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500).json({ success: false, message: err.message });
   }
 });
 

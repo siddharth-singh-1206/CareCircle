@@ -3,26 +3,124 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
   body {
-    background-color: #F7FAF9;
-    color: #0F172A;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    -webkit-font-smoothing: antialiased;
+    @apply bg-canvas text-slate-900 font-sans text-base antialiased;
+    /* Soft mint glows in the corners, fixed behind everything. */
+    background-image:
+      radial-gradient(60rem 40rem at 105% -10%, rgba(19, 150, 140, 0.10), transparent 60%),
+      radial-gradient(50rem 36rem at -15% 110%, rgba(19, 150, 140, 0.10), transparent 60%);
+    background-attachment: fixed;
+    font-feature-settings: 'tnum' 0;
+  }
+  /* Times, doses and counts line up in lists. */
+  time,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  /* One visible focus style for keyboard users, everywhere. */
+  :focus-visible {
+    outline: 2px solid theme('colors.brand.600');
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline-offset: 0;
+  }
+  ::selection {
+    background: theme('colors.brand.100');
+  }
+  /* Native checkboxes and radios in the brand teal, a little larger to tap. */
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: theme('colors.brand.700');
+    width: 1.05rem;
+    height: 1.05rem;
   }
 }
 
-/* Custom Soft Teal Scrollbar */
+/* Quiet scrollbar in the brand tint. */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #F7FAF9;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #BCEBE4;
+  background: theme('colors.line');
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #00A896;
+  background: theme('colors.brand.300');
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  footer,
+  [role='status'],
+  [role='alert'] {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  /* A popup that offers Print (member profile, wallet card) prints on its own:
+     everything else is hidden and the popup is laid out at full length. */
+  body:has(.print-scope) * {
+    visibility: hidden;
+  }
+  body:has(.print-scope) .print-scope,
+  body:has(.print-scope) .print-scope * {
+    visibility: visible;
+  }
+  body:has(.print-scope) .print-scope {
+    position: absolute;
+    inset: 0 0 auto 0;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0;
+    box-shadow: none;
+  }
+  .print-scope .overflow-y-auto,
+  .print-scope .overflow-hidden {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+}
+
+/* A dose that was just marked settles into place, so you can see what changed. */
+@keyframes settle {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-settle { animation: settle 220ms ease-out; }
+
+/* Rows that scroll sideways on phones, without a scrollbar over the chips. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Cards: white panels with a hairline border get a soft lift, so they sit
+   above the page instead of being drawn on it. One rule keeps every page in step. */
+.bg-white.rounded-2xl.border-line:not(.shadow-pop):not(.border-t-4) {
+  border-color: rgba(13, 58, 63, 0.06);
+}
+.bg-white.rounded-2xl.border-line:not(.shadow-pop) {
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 2px rgba(13, 58, 63, 0.04), 0 10px 30px -14px rgba(13, 58, 63, 0.16);
 }

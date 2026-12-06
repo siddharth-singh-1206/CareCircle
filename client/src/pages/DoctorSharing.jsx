@@ -1,835 +1,636 @@
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Share2,
-  PlusCircle,
-  Clock,
-  ShieldCheck,
-  Ban,
-  ExternalLink,
+  Plus,
   Copy,
+  Check,
+  Ban,
+  Clock,
+  Stethoscope,
   CheckCircle2,
   XCircle,
-  Activity,
-  FileText,
-  UserCheck,
-  ArrowRight,
-  AlertCircle,
-  FileSignature,
-  Stethoscope
+  Eye,
+  MessageSquare,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../components/Dialog';
+import Skeleton from '../components/Skeleton';
+import useModal from '../hooks/useModal';
+import { fmtDateTime, labelOf } from '../utils/format';
+import usePageTitle from '../hooks/usePageTitle';
 
-const SAMPLE_FAMILY_DOCUMENTS = [
-  {
-    _id: 'doc-ecg-01',
-    title: 'Resting 12-Lead ECG Report',
-    category: 'Lab Report',
-    recordDate: 'Nov 16, 2026',
-    fileSize: '1.8 MB',
-  },
-  {
-    _id: 'doc-lipid-02',
-    title: 'Comprehensive Lipid & Fasting Glucose Profile',
-    category: 'Lab Report',
-    recordDate: 'Nov 14, 2026',
-    fileSize: '840 KB',
-  },
-  {
-    _id: 'doc-chest-03',
-    title: 'Chest Digital X-Ray & Radiologist Review',
-    category: 'Scan/X-Ray',
-    recordDate: 'Oct 28, 2026',
-    fileSize: '4.2 MB',
-  },
-  {
-    _id: 'doc-rx-04',
-    title: 'Prescription for Hypertension (Amlodipine 5mg)',
-    category: 'Prescription',
-    recordDate: 'Sep 12, 2026',
-    fileSize: '420 KB',
-  },
+export const CATEGORY_LABELS = {
+  overview: 'Basic profile & blood group',
+  medications: 'Current medicines',
+  allergies: 'Allergies',
+  chronic_conditions: 'Chronic conditions',
+  vitals: 'Vitals (BP, sugar, pulse)',
+  vaccinations: 'Vaccinations',
+  prescriptions: 'Prescription documents',
+  lab_reports: 'Lab reports & scans',
+};
+const SHAREABLE = ['medications', 'allergies', 'chronic_conditions', 'vitals', 'vaccinations', 'prescriptions', 'lab_reports'];
+const VALIDITY = [
+  [24, '24 hours'],
+  [48, '2 days'],
+  [168, '7 days'],
+  [720, '30 days'],
 ];
+const STATUS_STYLE = {
+  pending: 'bg-brand-50 text-brand-800 border border-brand-200',
+  active: 'bg-emerald-100 text-emerald-800',
+  rejected: 'bg-slate-200 text-slate-700',
+  revoked: 'bg-slate-200 text-slate-700',
+  expired: 'bg-slate-200 text-slate-700',
+};
+const STATUS_LABEL = {
+  pending: 'Waiting for doctor',
+  active: 'Active',
+  rejected: 'Declined',
+  revoked: 'Revoked',
+  expired: 'Expired',
+};
 
-const INITIAL_DEMO_CONSULTATIONS = [
-  {
-    _id: 'grant-demo-1',
-    doctorName: 'Dr. Arvind Mehta (Cardiologist)',
-    doctorEmail: 'dr.mehta@apollo.com',
-    memberId: {
-      _id: 'mem-ramesh',
-      fullName: 'Ramesh Sharma',
-      relation: 'Grandfather',
-      bloodGroup: 'B+',
-    },
-    chiefComplaint:
-      'Shortness of breath on exertion, mild dizziness in morning hours, and irregular heart rate during physical activity. Fasting glucose borderline high.',
-    permittedCategories: ['vitals', 'medications', 'allergies', 'prescriptions', 'lab_reports'],
-    permittedDocuments: ['doc-ecg-01', 'doc-lipid-02'],
-    expiresAt: new Date(Date.now() + 48 * 3600 * 1000).toISOString(),
-    status: 'active', // 'pending' | 'active' | 'rejected'
-    accessToken: 'demo-doctor-grant-ramesh',
-    passcode: '482910',
-    rejectionReason: '',
-    referralDoctor: '',
-    doctorNotes: [
-      {
-        comment:
-          'Reviewed 12-lead ECG and lipid panel. Occasional benign PVCs noted. Blood pressure is well-controlled. Advised low-sodium diet and continuation of Amlodipine 5mg. Schedule follow-up in 14 days.',
-        doctorName: 'Dr. Arvind Mehta',
-        createdAt: 'Nov 18, 2026, 04:15 PM',
-      },
-    ],
-  },
-  {
-    _id: 'grant-demo-2',
-    doctorName: 'Dr. Rajesh Khanna (Orthopedic Specialist)',
-    doctorEmail: 'dr.khanna@maxhealthcare.com',
-    memberId: {
-      _id: 'mem-sarita',
-      fullName: 'Sarita Sharma',
-      relation: 'Mother',
-      bloodGroup: 'A+',
-    },
-    chiefComplaint:
-      'Persistent morning knee joint stiffness and localized swelling after walking.',
-    permittedCategories: ['vitals', 'prescriptions'],
-    permittedDocuments: ['doc-chest-03'],
-    expiresAt: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
-    status: 'rejected',
-    accessToken: 'demo-doctor-grant-sarita',
-    passcode: '319201',
-    rejectionReason:
-      'Specialty mismatch — patient condition exhibits classic inflammatory arthritis indications requiring a Rheumatology sub-specialist consult.',
-    referralDoctor:
-      'Dr. Sunita Rao (Senior Consultant Rheumatologist, City Arthritis & Joint Care, Phone: +91 98111 22334)',
-    doctorNotes: [],
-  },
-];
 
-const DEFAULT_REGISTERED_DOCTORS = [
-  {
-    _id: 'doc-mehta-01',
-    name: 'Dr. Arvind Mehta',
-    email: 'dr.mehta@apollo.com',
-    specialization: 'Cardiology (Senior Interventional Consultant)',
-    hospital: 'Apollo Heart & Vascular Institute, Mathura',
-    registrationNumber: 'MCI-CARD-99214',
-    badge: 'Cardiologist',
-  },
-  {
-    _id: 'doc-khanna-02',
-    name: 'Dr. Rajesh Khanna',
-    email: 'drkhanna@rainbowhospitals.com',
-    specialization: 'Pediatrics & Neonatology',
-    hospital: 'Rainbow Children’s Superspecialty Clinic',
-    registrationNumber: 'MCI-PED-45812',
-    badge: 'Pediatrician',
-  },
-  {
-    _id: 'doc-rao-03',
-    name: 'Dr. Sunita Rao',
-    email: 'dr.sunita.rao@metrocare.com',
-    specialization: 'Rheumatology & Autoimmune Care',
-    hospital: 'Metro Centre for Joint & Bone Diseases',
-    registrationNumber: 'MCI-RHEUM-31290',
-    badge: 'Rheumatologist',
-  },
-  {
-    _id: 'doc-verma-04',
-    name: 'Dr. R. K. Verma',
-    email: 'dr.verma@citychest.org',
-    specialization: 'Pulmonology & Respiratory Medicine',
-    hospital: 'City Chest & Allergy Institute',
-    registrationNumber: 'MCI-PULM-78210',
-    badge: 'Pulmonologist',
-  },
-];
+const inputCls =
+  'w-full px-3.5 py-2.5 rounded-xl bg-white border border-line text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600 transition-all';
+const labelCls = 'block text-sm font-semibold text-slate-700 mb-1.5';
+
+const shareLink = (token) => `${window.location.origin}/doctor-access/${token}`;
 
 export default function DoctorSharing() {
-  const { user, members } = useAuth();
-  const [registeredDoctors, setRegisteredDoctors] = useState(() => {
-    const saved = localStorage.getItem('carecircle_registered_doctors');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        return [...parsed, ...DEFAULT_REGISTERED_DOCTORS.filter(d => !parsed.some(p => p.email === d.email))];
-      } catch (e) {
-        return DEFAULT_REGISTERED_DOCTORS;
+  usePageTitle('Doctor sharing');
+  const dialog = useDialog();
+  const { members } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [grants, setGrants] = useState([]);
+  const [doctors, setDoctors] = useState([]);
+  const [docs, setDocs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [notice, setNotice] = useState(null);
+  const [copied, setCopied] = useState('');
+  const [created, setCreated] = useState(null); // last created grant needing a link handed over
+
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [form, setForm] = useState(null);
+  useModal(showForm, () => setShowForm(false));
+
+  const showNotice = (type, text) => {
+    setNotice({ type, text });
+    setTimeout(() => setNotice(null), 5000);
+  };
+
+  const load = useCallback(async () => {
+    try {
+      const [g, d, dc] = await Promise.all([
+        api.get('/shares'),
+        api.get('/auth/doctors').catch(() => ({ data: { doctors: [] } })),
+        api.get('/documents').catch(() => ({ data: { documents: [] } })),
+      ]);
+      setGrants(g.data.grants || []);
+      setDoctors(d.data.doctors || []);
+      setDocs(dc.data.documents || []);
+      window.dispatchEvent(new Event('carecircle:shares-changed'));
+      setLoadError('');
+    } catch (err) {
+      setLoadError(err.response?.data?.message || 'Could not load your shares. Check your connection and refresh.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const blankForm = useCallback(
+    (overrides = {}) => ({
+      memberId: members?.[0]?._id || '',
+      doctorChoice: '', // doctor _id or 'other'
+      doctorName: '',
+      doctorEmail: '',
+      categories: ['medications', 'allergies', 'chronic_conditions', 'prescriptions'],
+      documentIds: [],
+      chiefComplaint: '',
+      urgency: 'routine',
+      validityHours: 48,
+      ...overrides,
+    }),
+    [members]
+  );
+
+  const openForm = useCallback(
+    (overrides) => {
+      setForm(blankForm(overrides));
+      setFormError('');
+      setShowForm(true);
+    },
+    [blankForm]
+  );
+
+  // Deep links: /doctor-sharing?member=..&doc=..  or  ?doctor=..
+  useEffect(() => {
+    if (loading || !members?.length) return;
+    const member = params.get('member');
+    const doc = params.get('doc');
+    const doctor = params.get('doctor');
+    if (!member && !doc && !doctor) return;
+    const overrides = {};
+    if (member && members.some((m) => String(m._id) === member)) overrides.memberId = member;
+    if (doc) {
+      overrides.documentIds = [doc];
+      const d = docs.find((x) => x._id === doc);
+      if (d) {
+        const cat = d.category === 'Prescription' ? 'prescriptions' : 'lab_reports';
+        overrides.categories = Array.from(new Set([...blankForm().categories, cat]));
       }
     }
-    return DEFAULT_REGISTERED_DOCTORS;
-  });
+    if (doctor && doctors.some((x) => x._id === doctor)) overrides.doctorChoice = doctor;
+    openForm(overrides);
+    setParams({}, { replace: true });
+  }, [loading, members, params, docs, doctors, openForm, blankForm, setParams]);
 
-  const [grants, setGrants] = useState(() => {
-    const saved = localStorage.getItem('carecircle_family_consultations');
-    return saved ? JSON.parse(saved) : INITIAL_DEMO_CONSULTATIONS;
-  });
+  const memberDocs = useMemo(() => {
+    if (!form) return [];
+    const cats = [];
+    if (form.categories.includes('prescriptions')) cats.push('Prescription');
+    if (form.categories.includes('lab_reports')) cats.push('Lab Report', 'Scan/X-Ray');
+    return docs.filter((d) => String(d.memberId?._id || d.memberId) === String(form.memberId) && cats.includes(d.category));
+  }, [docs, form]);
 
-  const [showModal, setShowModal] = useState(false);
-  const [createdGrantInfo, setCreatedGrantInfo] = useState(null);
-  const [msg, setMsg] = useState('');
+  const toggle = (list, value) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
-  // Selected Doctor state from directory
-  const [selectedDoctorId, setSelectedDoctorId] = useState(DEFAULT_REGISTERED_DOCTORS[0]._id);
-
-  // Form State
-  const [formData, setFormData] = useState({
-    memberId: '',
-    chiefComplaint: '',
-    urgency: 'routine',
-    validityHours: '48',
-    selectedDocIds: ['doc-ecg-01', 'doc-lipid-02'],
-    vitals: true,
-    medications: true,
-    allergies: true,
-    prescriptions: true,
-    lab_reports: true,
-  });
-
-  useEffect(() => {
-    if (members && members.length > 0 && !formData.memberId) {
-      setFormData((prev) => ({ ...prev, memberId: members[0]._id }));
-    }
-  }, [members]);
-
-  useEffect(() => {
-    localStorage.setItem('carecircle_family_consultations', JSON.stringify(grants));
-  }, [grants]);
-
-  // Toggle document selection for selective privacy
-  const handleToggleDoc = (docId) => {
-    setFormData((prev) => {
-      const exists = prev.selectedDocIds.includes(docId);
-      return {
-        ...prev,
-        selectedDocIds: exists
-          ? prev.selectedDocIds.filter((id) => id !== docId)
-          : [...prev.selectedDocIds, docId],
-      };
-    });
-  };
-
-  // Submit Connection Request
-  const handleCreateRequest = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-
-    const targetMember = members.find((m) => m._id === formData.memberId) || {
-      _id: 'mem-ramesh',
-      fullName: 'Ramesh Sharma',
-      relation: 'Grandfather',
-      bloodGroup: 'B+',
-    };
-
-    const targetDoctor = registeredDoctors.find((d) => d._id === selectedDoctorId) || registeredDoctors[0];
-
-    const permittedCategories = [];
-    if (formData.vitals) permittedCategories.push('vitals');
-    if (formData.medications) permittedCategories.push('medications');
-    if (formData.allergies) permittedCategories.push('allergies');
-    if (formData.prescriptions) permittedCategories.push('prescriptions');
-    if (formData.lab_reports) permittedCategories.push('lab_reports');
-
-    const newGrant = {
-      _id: 'grant-' + Date.now(),
-      doctorName: `${targetDoctor.name} (${targetDoctor.specialization})`,
-      doctorEmail: targetDoctor.email,
-      doctorHospital: targetDoctor.hospital,
-      doctorLicense: targetDoctor.registrationNumber,
-      memberId: targetMember,
-      chiefComplaint: formData.chiefComplaint || 'Patient requested consultation for clinical review.',
-      urgency: formData.urgency,
-      permittedCategories,
-      permittedDocuments: formData.selectedDocIds,
-      expiresAt: new Date(Date.now() + Number(formData.validityHours) * 3600 * 1000).toISOString(),
-      status: 'pending', // Starts as pending doctor triage
-      accessToken: 'token-' + Math.random().toString(36).substring(2, 10),
-      passcode: Math.floor(100000 + Math.random() * 900000).toString(),
-      rejectionReason: '',
-      referralDoctor: '',
-      doctorNotes: [],
-    };
-
-    setGrants((prev) => [newGrant, ...prev]);
-
-    // Also update doctor's side in local storage so doctor dashboard immediately sees the request
-    try {
-      const existingDocRequests = JSON.parse(
-        localStorage.getItem('carecircle_doctor_requests') || '[]'
-      );
-      const docPayload = {
-        _id: newGrant._id,
-        patient: {
-          fullName: targetMember.fullName,
-          relation: targetMember.relation,
-          age: '74 yrs',
-          gender: 'Male',
-          bloodGroup: targetMember.bloodGroup || 'B+',
-          emergencyContact: {
-            name: user?.name || 'Siddharth Sharma',
-            phone: '+91 98765 43210',
-            relation: 'Caregiver',
-          },
-        },
-        chiefComplaint: newGrant.chiefComplaint,
-        urgency: formData.urgency,
-        permittedCategories,
-        permittedDocuments: SAMPLE_FAMILY_DOCUMENTS.filter((d) =>
-          formData.selectedDocIds.includes(d._id)
-        ),
-        vitals: {
-          bp: '124/82 mmHg',
-          heartRate: '74 bpm',
-          glucose: '118 mg/dL',
-          weight: '68.5 kg',
-        },
-        allergies: [
-          { title: 'Penicillin & Beta-Lactams', severity: 'Critical' },
-        ],
-        medications: [
-          { name: 'Metformin HCl', dosage: '500 mg', frequency: 'Twice daily' },
-        ],
-        status: 'pending',
-        createdAt: 'Just now',
-        doctorNotes: [],
-      };
-      localStorage.setItem(
-        'carecircle_doctor_requests',
-        JSON.stringify([docPayload, ...existingDocRequests])
-      );
-    } catch (e) {
-      console.warn(e);
+    let doctorName = form.doctorName.trim();
+    let doctorEmail = form.doctorEmail.trim();
+    if (form.doctorChoice && form.doctorChoice !== 'other') {
+      const d = doctors.find((x) => x._id === form.doctorChoice);
+      doctorName = d?.name || '';
+      doctorEmail = d?.email || '';
     }
+    if (!doctorName) {
+      setFormError("Choose a doctor or enter the doctor's name.");
+      return;
+    }
+    if (form.categories.length === 0) {
+      setFormError('Choose at least one type of information to share.');
+      return;
+    }
+    setSaving(true);
+    setFormError('');
+    try {
+      const res = await api.post('/shares', {
+        memberId: form.memberId,
+        doctorName,
+        doctorEmail,
+        permittedCategories: form.categories,
+        // Only keep documents still allowed by the chosen categories.
+        permittedDocuments: form.documentIds.filter((id) => memberDocs.some((d) => d._id === id)),
+        chiefComplaint: form.chiefComplaint,
+        urgency: form.urgency,
+        validityHours: form.validityHours,
+      });
+      setShowForm(false);
+      if (res.data.doctorHasAccount) {
+        showNotice('success', `Request sent to ${doctorName}. They will see it in their CareCircle dashboard.`);
+      } else {
+        setCreated({ ...res.data.grant, link: shareLink(res.data.grant.accessToken) });
+      }
+      await load();
+    } catch (err) {
+      setFormError(err.response?.data?.message || 'Could not create the share. Check your connection and try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    setShowModal(false);
-    setCreatedGrantInfo({
-      doctorName: newGrant.doctorName,
-      passcode: newGrant.passcode,
-      shareUrl: `${window.location.origin}/doctor-access/${newGrant.accessToken}`,
+  const copy = async (grant) => {
+    try {
+      await navigator.clipboard.writeText(shareLink(grant.accessToken));
+      setCopied(grant._id);
+      setTimeout(() => setCopied(''), 2500);
+    } catch (e) {
+      await dialog.prompt({ title: 'Copy this link', body: 'Your browser blocked automatic copying. Select the link and copy it.', defaultValue: shareLink(grant.accessToken), readOnly: true });
+    }
+  };
+
+  const revoke = async (grant) => {
+    const ok = await dialog.confirm({
+      title: `Stop ${grant.doctorName}'s access?`,
+      body: `${grant.doctorName} will no longer see ${grant.memberId?.fullName || 'this record'}. The link stops working immediately.`,
+      confirmLabel: 'Stop access',
+      danger: true,
     });
-    setMsg(`Consultation request transmitted to ${targetDoctor.name} (${targetDoctor.specialization}).`);
-    setTimeout(() => setMsg(''), 5000);
+    if (!ok) return;
+    try {
+      await api.put(`/shares/${grant._id}/revoke`);
+      showNotice('success', `Access for ${grant.doctorName} was revoked.`);
+      await load();
+    } catch (err) {
+      showNotice('error', err.response?.data?.message || 'Could not revoke access.');
+    }
   };
 
-  // Acknowledge a doctor's clinical note
-  const handleAcknowledgeNote = (grantId, noteIndex) => {
-    setGrants((prev) =>
-      prev.map((g) => {
-        if (g._id === grantId) {
-          const updatedNotes = (g.doctorNotes || []).map((n, i) =>
-            i === noteIndex ? { ...n, status: 'acknowledged', acknowledgedAt: 'Just now by Caregiver' } : n
-          );
-          return { ...g, doctorNotes: updatedNotes };
-        }
-        return g;
-      })
-    );
-
-    // Sync to doctor storage as well
-    try {
-      const existingDoc = JSON.parse(localStorage.getItem('carecircle_doctor_requests') || '[]');
-      const updatedDoc = existingDoc.map((d) => {
-        if (d._id === grantId) {
-          const updatedNotes = (d.doctorNotes || []).map((n, i) =>
-            i === noteIndex ? { ...n, status: 'acknowledged', acknowledgedAt: 'Just now by Caregiver' } : n
-          );
-          return { ...d, doctorNotes: updatedNotes };
-        }
-        return d;
-      });
-      localStorage.setItem('carecircle_doctor_requests', JSON.stringify(updatedDoc));
-    } catch (e) {
-      console.warn(e);
-    }
-
-    setMsg('Clinical advice acknowledged and marked as reviewed. Status updated for doctor.');
-    setTimeout(() => setMsg(''), 4000);
+  const groups = {
+    current: grants.filter((g) => g.status === 'active' || g.status === 'pending'),
+    past: grants.filter((g) => !['active', 'pending'].includes(g.status)),
   };
+  const hasMembers = members && members.length > 0;
 
-  // Family sends a follow-up query/message to the doctor
-  const [familyReplies, setFamilyReplies] = useState({});
+  const GrantCard = ({ g }) => {
+    const lastOpen = g.accessLog?.length ? g.accessLog[g.accessLog.length - 1].accessedAt : null;
+    const docTitles = (g.permittedDocuments || [])
+      .map((id) => docs.find((d) => d._id === String(id?._id || id))?.title)
+      .filter(Boolean);
+    const live = g.status === 'active' || g.status === 'pending';
+    const start = new Date(g.createdAt).getTime();
+    const end = new Date(g.expiresAt).getTime();
+    const left = Math.max(0, Math.min(1, (end - Date.now()) / (end - start || 1)));
+    return (
+      <div className={`rounded-2xl p-5 space-y-3 border border-line ${live ? 'bg-white' : 'bg-white/60'}`}>
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+          <div className="flex items-start gap-3 min-w-0">
+            <span
+              className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${live ? 'bg-brand-50 text-brand-800' : 'bg-slate-100 text-slate-500'}`}
+              aria-hidden="true"
+            >
+              <Stethoscope className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className={`text-base font-semibold ${live ? 'text-slate-900' : 'text-slate-600'}`}>{g.doctorName}</h3>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_STYLE[g.status]}`}>{STATUS_LABEL[g.status]}</span>
+              {g.urgency === 'urgent' && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">Urgent</span>}
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Patient: <strong className="text-slate-700">{g.memberId?.fullName || '—'}</strong>
+              {g.doctorEmail ? ` • ${g.doctorEmail}` : ''}
+            </p>
+            </div>
+          </div>
+          <div className="text-xs text-slate-500 flex items-center gap-1 shrink-0">
+            <Clock className="w-3.5 h-3.5" />
+            {live ? `Expires ${fmtDateTime(g.expiresAt)}` : `Created ${fmtDateTime(g.createdAt)}`}
+          </div>
+        </div>
 
-  const handleSendFamilyReply = (grantId) => {
-    const text = familyReplies[grantId]?.trim();
-    if (!text) return;
+        {g.status === 'active' && (
+          <div
+            className="h-1.5 rounded-full bg-slate-100 overflow-hidden"
+            role="meter"
+            aria-label="Time left on this share"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(left * 100)}
+          >
+            <div className="h-full rounded-full bg-brand-600 meter-fill" style={{ width: `${left * 100}%` }} />
+          </div>
+        )}
 
-    const newMsg = {
-      id: 'msg-' + Date.now(),
-      sender: 'family',
-      authorName: `${user?.name || 'Siddharth Sharma'} (Caregiver)`,
-      comment: text,
-      createdAt: 'Just now',
-      status: 'pending_doctor_review',
-    };
+        {g.chiefComplaint && (
+          <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-xl">
+            <strong>Reason: </strong>
+            {g.chiefComplaint}
+          </p>
+        )}
 
-    setGrants((prev) =>
-      prev.map((g) => {
-        if (g._id === grantId) {
-          return { ...g, doctorNotes: [...(g.doctorNotes || []), newMsg] };
-        }
-        return g;
-      })
+        <div className="flex flex-wrap gap-1">
+          {(g.permittedCategories || [])
+            .filter((c) => c !== 'overview')
+            .map((c) => (
+              <span key={c} className="px-2 py-0.5 rounded-lg bg-canvas border border-line text-slate-700 text-xs font-semibold">
+                {CATEGORY_LABELS[c] || c}
+              </span>
+            ))}
+        </div>
+        {docTitles.length > 0 && <p className="text-xs text-slate-500">Only these documents: {docTitles.join(', ')}</p>}
+
+        {g.status === 'rejected' && (
+          <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-xl">
+            <strong>Declined:</strong> {g.rejectionReason || 'No reason given.'}
+            {g.referralDoctor && (
+              <>
+                {' '}
+                Suggested doctor: <strong>{g.referralDoctor}</strong>
+              </>
+            )}
+          </p>
+        )}
+
+        {g.doctorNotes?.length > 0 && (
+          <div className="space-y-2">
+            <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
+              <MessageSquare className="w-3.5 h-3.5" /> Doctor's notes
+            </span>
+            {g.doctorNotes
+              .slice()
+              .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+              .map((n) => (
+                <div key={n._id} className="p-3 rounded-xl border border-brand-100 bg-brand-50 text-sm">
+                  <div className="flex justify-between text-xs text-slate-500 mb-1">
+                    <strong className="text-slate-800">{n.doctorName}</strong>
+                    <span>{fmtDateTime(n.createdAt)}</span>
+                  </div>
+                  <p className="text-slate-700 leading-relaxed whitespace-pre-line">{n.comment}</p>
+                </div>
+              ))}
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 pt-3 border-t border-line flex-wrap">
+          {g.status === 'active' && (
+            <button
+              onClick={() => copy(g)}
+              className="px-3 py-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 text-white text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              {copied === g._id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied === g._id ? 'Link copied' : 'Copy access link'}
+            </button>
+          )}
+          {(g.status === 'active' || g.status === 'pending') && (
+            <button
+              onClick={() => revoke(g)}
+              className="px-3 py-1.5 rounded-lg bg-white border border-line hover:border-red-300 hover:bg-red-50 text-red-700 text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Ban className="w-3.5 h-3.5" /> {g.status === 'pending' ? 'Cancel request' : 'Revoke access'}
+            </button>
+          )}
+          <span className="ml-auto text-xs text-slate-500 flex items-center gap-1">
+            <Eye className="w-3.5 h-3.5" />
+            {lastOpen ? `Opened ${g.accessLog.length}× • last ${fmtDateTime(lastOpen)}` : 'Not opened yet'}
+          </span>
+        </div>
+      </div>
     );
-
-    // Sync to doctor storage
-    try {
-      const existingDoc = JSON.parse(localStorage.getItem('carecircle_doctor_requests') || '[]');
-      const updatedDoc = existingDoc.map((d) => {
-        if (d._id === grantId) {
-          return { ...d, doctorNotes: [...(d.doctorNotes || []), newMsg] };
-        }
-        return d;
-      });
-      localStorage.setItem('carecircle_doctor_requests', JSON.stringify(updatedDoc));
-    } catch (e) {
-      console.warn(e);
-    }
-
-    setFamilyReplies((prev) => ({ ...prev, [grantId]: '' }));
-    setMsg('Follow-up query transmitted to Doctor. Status: Pending Doctor Review.');
-    setTimeout(() => setMsg(''), 4000);
   };
 
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6 bg-[#EDF5F4] min-h-screen">
-      
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+    <div className="px-4 sm:px-6 py-6 sm:py-8 max-w-7xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-[#E6F7F3] text-[#00A896] flex items-center justify-center">
-              <Share2 className="w-5 h-5" />
-            </div>
-            Doctor Consultations & Selective Access
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Request doctor review with your symptoms, privacy-protected documents, and view clinical feedback.
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Doctor sharing</h1>
+          <p className="text-base text-slate-600 mt-1">
+            Share only what a doctor needs, for a limited time. You can revoke access at any moment.
           </p>
         </div>
         <button
-          onClick={() => {
-            setCreatedGrantInfo(null);
-            setShowModal(true);
-          }}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#013A40] hover:bg-[#024D55] text-white rounded-xl text-xs font-bold shadow-sm transition-colors shrink-0 cursor-pointer"
+          onClick={() => openForm()}
+          disabled={!hasMembers}
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-900 hover:bg-brand-800 disabled:opacity-50 text-white rounded-xl text-sm font-semibold cursor-pointer"
         >
-          <PlusCircle className="w-4 h-4 text-[#00A896]" />
-          <span>Request Doctor Consultation</span>
+          <Plus className="w-4 h-4" />
+          <span>Share with a doctor</span>
         </button>
       </div>
 
-      {msg && (
-        <div className="bg-emerald-50 text-emerald-900 px-4 py-3 rounded-2xl flex items-center gap-2 text-xs font-bold shadow-sm">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{msg}</span>
+      {notice && (
+        <div
+          role={notice.type === 'error' ? 'alert' : 'status'}
+          className={`fixed bottom-24 lg:bottom-5 right-5 left-5 sm:left-auto sm:max-w-sm z-[55] px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-pop border ${
+            notice.type === 'error' ? 'bg-red-50 text-red-900 border-red-200' : 'bg-emerald-50 text-emerald-900 border-emerald-200'
+          }`}
+        >
+          {notice.type === 'error' ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+          <span>{notice.text}</span>
+        </div>
+      )}
+      {loadError && <div className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-50 text-amber-800">{loadError}</div>}
+
+      {created && (
+        <div className="bg-white rounded-2xl p-5 border-2 border-brand-500 space-y-3">
+          <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Access link for {created.doctorName}
+          </h2>
+          <p className="text-sm text-slate-600">
+            Send this private link to the doctor (WhatsApp, SMS or email). Anyone with the link can view the shared information
+            until {fmtDateTime(created.expiresAt)}, so send it only to the doctor.
+          </p>
+          <div className="flex gap-2">
+            <input readOnly value={created.link} className={`${inputCls} tabular-nums`} onFocus={(e) => e.target.select()} />
+            <button
+              onClick={() => copy(created)}
+              className="px-3 rounded-xl bg-brand-900 text-white text-sm font-semibold flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              {copied === created._id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied === created._id ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+          <button onClick={() => setCreated(null)} className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">
+            Done
+          </button>
         </div>
       )}
 
-      {/* Consultations List */}
-      <div className="bg-white rounded-3xl shadow-sm divide-y divide-slate-100 overflow-hidden">
-        {grants.length === 0 ? (
-          <div className="p-12 text-center text-xs text-slate-400">
-            No active doctor consultation requests. Click "Request Doctor Consultation" above to connect with a physician.
-          </div>
-        ) : (
-          grants.map((grant) => {
-            const isPending = grant.status === 'pending';
-            const isActive = grant.status === 'active';
-            const isRejected = grant.status === 'rejected';
+      {!hasMembers && !loading && (
+        <div className="bg-white rounded-2xl p-8 text-center text-base text-slate-500 border border-line">Add a family member first.</div>
+      )}
 
-            return (
-              <div key={grant._id} className="p-6 sm:p-8 space-y-4">
-                
-                {/* Doctor & Status Strip */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 text-[#013A40] flex items-center justify-center font-bold">
-                      <Stethoscope className="w-5 h-5 text-[#00A896]" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-slate-900 text-base">{grant.doctorName}</h3>
-                      <p className="text-xs text-slate-500">
-                        Patient: <strong className="text-slate-800">{grant.memberId?.fullName}</strong> ({grant.memberId?.relation})
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Status Badge */}
+      {loading ? (
+        <Skeleton rows={2} />
+      ) : (
+        hasMembers && (
+          <>
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold text-slate-500">Current ({groups.current.length})</h2>
+              {groups.current.length === 0 ? (
+                <div className="bg-white rounded-2xl p-6 text-center border border-line space-y-3">
+                  <Share2 className="w-8 h-8 text-slate-400 mx-auto" />
                   <div>
-                    {isPending && (
-                      <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5" /> Pending Doctor Acceptance
-                      </span>
-                    )}
-                    {isActive && (
-                      <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold flex items-center gap-1.5">
-                        <UserCheck className="w-3.5 h-3.5 text-emerald-600" /> Active Consultation
-                      </span>
-                    )}
-                    {isRejected && (
-                      <span className="px-3 py-1 rounded-full bg-rose-50 text-rose-800 text-xs font-bold flex items-center gap-1.5">
-                        <XCircle className="w-3.5 h-3.5 text-rose-600" /> Consultation Declined
-                      </span>
-                    )}
+                    <p className="text-base font-semibold text-slate-900">Nothing shared right now</p>
+                    <p className="text-sm text-slate-600">Give a doctor time-limited access to one family member's record.</p>
                   </div>
+                  <button type="button" onClick={() => openForm()} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-line text-brand-800 text-sm font-semibold cursor-pointer">
+                    <Plus className="w-4 h-4" /> Share with a doctor
+                  </button>
                 </div>
+              ) : (
+                groups.current.map((g) => <GrantCard key={g._id} g={g} />)
+              )}
+            </section>
+            {groups.past.length > 0 && (
+              <section className="space-y-3">
+                <h2 className="text-sm font-semibold text-slate-500">Past ({groups.past.length})</h2>
+                {groups.past.map((g) => (
+                  <GrantCard key={g._id} g={g} />
+                ))}
+              </section>
+            )}
+          </>
+        )
+      )}
 
-                {/* Patient's Reported Explanation / Chief Complaint */}
-                <div className="bg-slate-50 rounded-2xl p-4 text-xs space-y-1">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Reported Symptoms & Case Explanation
-                  </span>
-                  <p className="text-slate-700 font-medium">"{grant.chiefComplaint}"</p>
-                </div>
-
-                {/* IF REJECTED: Show Doctor's Reason & Referral */}
-                {isRejected && (
-                  <div className="bg-rose-50/60 rounded-2xl p-4.5 border border-rose-100 space-y-3">
-                    <div className="flex items-center gap-2 text-rose-900 font-bold text-xs">
-                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                      <span>Doctor's Clinical Rationale for Decline</span>
-                    </div>
-                    <p className="text-xs text-rose-800 font-medium pl-6">
-                      "{grant.rejectionReason}"
-                    </p>
-
-                    {grant.referralDoctor && (
-                      <div className="mt-2 pt-2 border-t border-rose-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="text-xs text-rose-950 font-medium">
-                          <strong>Doctor's Recommended Referral:</strong> {grant.referralDoctor}
-                        </div>
-                        <button
-                          onClick={() => handleRedirectToReferral(grant)}
-                          className="px-3 py-1.5 bg-[#013A40] hover:bg-[#024D55] text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-sm transition-colors cursor-pointer shrink-0"
-                        >
-                          <span>Redirect to Referral</span>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#00A896]" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* IF ACTIVE: Two-Way Doctor Consultation & Discussion Feed */}
-                {isActive && (
-                  <div className="bg-[#F7FAF9] rounded-2xl p-5 border border-slate-200/60 space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-200/50 pb-2.5">
-                      <div className="flex items-center gap-2 text-[#013A40] font-bold text-xs">
-                        <FileSignature className="w-4 h-4 text-[#00A896]" />
-                        <span>Clinical Discussion & Attending Doctor Advice Thread</span>
-                      </div>
-                      <span className="text-[10px] text-slate-400 font-medium">
-                        Secure HIPAA-compliant family thread
-                      </span>
-                    </div>
-
-                    {/* Discussion Messages */}
-                    <div className="space-y-3">
-                      {(grant.doctorNotes || []).length === 0 ? (
-                        <p className="text-xs text-slate-400 italic">No notes posted yet. Attending physician is reviewing records.</p>
-                      ) : (
-                        grant.doctorNotes.map((note, index) => {
-                          const isFromDoctor = note.sender !== 'family';
-                          const isPendingReview = isFromDoctor && note.status !== 'acknowledged';
-
-                          return (
-                            <div
-                              key={index}
-                              className={`p-4 rounded-2xl space-y-2 border transition-all ${
-                                isPendingReview
-                                  ? 'bg-amber-50/70 border-amber-200 shadow-xs'
-                                  : isFromDoctor
-                                  ? 'bg-white border-slate-100 shadow-2xs'
-                                  : 'bg-[#E6F7F3]/40 border-[#00A896]/20'
-                              }`}
-                            >
-                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    className={`px-2 py-0.5 rounded-full font-bold text-[9px] uppercase tracking-wider ${
-                                      isFromDoctor
-                                        ? 'bg-[#013A40] text-white'
-                                        : 'bg-[#00A896] text-white'
-                                    }`}
-                                  >
-                                    {isFromDoctor ? 'Attending Doctor' : 'Family Caregiver'}
-                                  </span>
-                                  <strong className="text-slate-900 font-bold">
-                                    {note.authorName || note.doctorName || 'Dr. Arvind Mehta'}
-                                  </strong>
-                                  <span className="text-slate-400">• {note.createdAt}</span>
-                                </div>
-
-                                {/* Status Tag & Acknowledge Action */}
-                                <div className="flex items-center gap-2">
-                                  {isPendingReview ? (
-                                    <>
-                                      <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] flex items-center gap-1 animate-pulse">
-                                        <Clock className="w-3 h-3" /> Pending Family Review
-                                      </span>
-                                      <button
-                                        onClick={() => handleAcknowledgeNote(grant._id, index)}
-                                        className="px-3 py-1 bg-[#013A40] hover:bg-[#024D55] text-white rounded-lg text-[10px] font-bold flex items-center gap-1 shadow-xs transition-colors cursor-pointer"
-                                      >
-                                        <CheckCircle2 className="w-3 h-3 text-[#00A896]" />
-                                        <span>Mark as Read & Acknowledge</span>
-                                      </button>
-                                    </>
-                                  ) : isFromDoctor ? (
-                                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-bold text-[10px] flex items-center gap-1">
-                                      <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Acknowledged by Family
-                                    </span>
-                                  ) : (
-                                    <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center gap-1">
-                                      <Clock className="w-3 h-3 text-slate-400" /> Pending Doctor Review
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              <p className="text-xs text-slate-800 leading-relaxed font-medium pl-1">
-                                {note.comment}
-                              </p>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-
-                    {/* Family Reply Box */}
-                    <div className="pt-2 flex items-center gap-2">
-                      <input
-                        type="text"
-                        placeholder={`Ask a follow-up question or update ${grant.doctorName.split('(')[0].trim()}...`}
-                        className="flex-1 px-4 py-2.5 rounded-xl bg-white text-xs text-slate-800 placeholder-slate-400 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#008985] font-medium"
-                        value={familyReplies[grant._id] || ''}
-                        onChange={(e) =>
-                          setFamilyReplies({ ...familyReplies, [grant._id]: e.target.value })
-                        }
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleSendFamilyReply(grant._id);
-                          }
-                        }}
-                      />
-                      <button
-                        onClick={() => handleSendFamilyReply(grant._id)}
-                        disabled={!familyReplies[grant._id]?.trim()}
-                        className="px-4 py-2.5 bg-[#013A40] hover:bg-[#024D55] disabled:opacity-40 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer shrink-0"
-                      >
-                        <Share2 className="w-3.5 h-3.5 text-[#00A896]" />
-                        <span>Send to Doctor</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Documents Permitted Checklist */}
-                <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-500">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    Permitted Files:
-                  </span>
-                  {grant.permittedDocuments?.map((docId) => {
-                    const match = SAMPLE_FAMILY_DOCUMENTS.find((d) => d._id === docId);
-                    return (
-                      <span
-                        key={docId}
-                        className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold"
-                      >
-                        {match ? match.title : docId}
-                      </span>
-                    );
-                  })}
-                </div>
-
-              </div>
-            );
-          })
-        )}
-      </div>
-
-      {/* MODAL: REQUEST DOCTOR CONSULTATION */}
-      {showModal && (
+      {/* New share form */}
+      {showForm && form && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl max-h-[90vh] overflow-y-auto space-y-5 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h2 className="text-base font-bold text-[#013A40] flex items-center gap-2">
-                  <Stethoscope className="w-5 h-5 text-[#00A896]" />
-                  Request Doctor Consultation
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Explain what happened and selectively grant permission to needed medical files.
-                </p>
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 sm:p-7 shadow-pop max-h-[92vh] overflow-y-auto space-y-4">
+            <h2 className="text-xl font-semibold text-slate-900">Share with a doctor</h2>
+            <form onSubmit={submit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelCls}>Patient</label>
+                  <select
+                    className={inputCls}
+                    value={form.memberId}
+                    onChange={(e) => setForm({ ...form, memberId: e.target.value, documentIds: [] })}
+                  >
+                    {members.map((m) => (
+                      <option key={m._id} value={m._id}>
+                        {m.fullName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelCls}>Doctor</label>
+                  <select className={inputCls} value={form.doctorChoice} onChange={(e) => setForm({ ...form, doctorChoice: e.target.value })}>
+                    <option value="">Choose…</option>
+                    {doctors.map((d) => (
+                      <option key={d._id} value={d._id}>
+                        {d.name} – {d.specialization}
+                      </option>
+                    ))}
+                    <option value="other">Another doctor (send a link)</option>
+                  </select>
+                </div>
               </div>
-              <button
-                onClick={() => setShowModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
 
-            <form onSubmit={handleCreateRequest} className="space-y-4">
-              {/* Target Member */}
+              {form.doctorChoice === 'other' && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={labelCls}>Doctor's name</label>
+                    <input
+                      required
+                      maxLength={120}
+                      className={inputCls}
+                      value={form.doctorName}
+                      onChange={(e) => setForm({ ...form, doctorName: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Doctor's email (optional)</label>
+                    <input
+                      type="email"
+                      className={inputCls}
+                      value={form.doctorEmail}
+                      onChange={(e) => setForm({ ...form, doctorEmail: e.target.value })}
+                    />
+                  </div>
+                </div>
+              )}
+              {form.doctorChoice && form.doctorChoice !== 'other' && (
+                <p className="text-xs text-slate-500">
+                  This doctor uses CareCircle. They will get the request in their dashboard and can accept or decline it.
+                </p>
+              )}
+              {form.doctorChoice === 'other' && (
+                <p className="text-xs text-slate-500">You will get a private link to send to this doctor. It works right away.</p>
+              )}
+
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Target Family Member
-                </label>
-                <select
-                  required
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#008985] font-semibold"
-                  value={formData.memberId}
-                  onChange={(e) => setFormData({ ...formData, memberId: e.target.value })}
-                >
-                  {members.map((m) => (
-                    <option key={m._id} value={m._id}>
-                      {m.fullName} ({m.relation}) - Blood Group: {m.bloodGroup}
-                    </option>
+                <label className={labelCls}>What to share</label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {SHAREABLE.map((c) => (
+                    <label key={c} className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={form.categories.includes(c)}
+                        onChange={() => setForm({ ...form, categories: toggle(form.categories, c) })}
+                      />
+                      {CATEGORY_LABELS[c]}
+                    </label>
                   ))}
-                </select>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">Name, age, gender and blood group are always included.</p>
               </div>
 
-              {/* Verified Registered Doctors Directory Selector */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Select Registered Doctor / Specialist
-                  </label>
-                  <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Verified Network Only
-                  </span>
+              {memberDocs.length > 0 && (
+                <div>
+                  <label className={labelCls}>Documents (leave all unticked to share every document in the chosen types)</label>
+                  <div className="max-h-32 overflow-y-auto space-y-1 p-2 rounded-xl bg-slate-50">
+                    {memberDocs.map((d) => (
+                      <label key={d._id} className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={form.documentIds.includes(d._id)}
+                          onChange={() => setForm({ ...form, documentIds: toggle(form.documentIds, d._id) })}
+                        />
+                        <span className="truncate">
+                          {d.title} <span className="text-slate-500">({labelOf(d.category)})</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
+              )}
 
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                  {registeredDoctors.map((doc) => {
-                    const isSelected = selectedDoctorId === doc._id;
-                    return (
-                      <div
-                        key={doc._id}
-                        onClick={() => setSelectedDoctorId(doc._id)}
-                        className={`p-3 rounded-2xl cursor-pointer transition-all border ${
-                          isSelected
-                            ? 'bg-[#E6F7F3] border-[#00A896] shadow-xs'
-                            : 'bg-slate-50 hover:bg-slate-100 border-slate-100'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2.5">
-                            <div
-                              className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs ${
-                                isSelected ? 'bg-[#00A896] text-white' : 'bg-slate-200 text-slate-700'
-                              }`}
-                            >
-                              <Stethoscope className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs font-bold text-slate-900">{doc.name}</span>
-                                <span className="px-2 py-0.5 rounded-full bg-[#013A40] text-white text-[9px] font-bold">
-                                  {doc.badge || doc.specialization?.split(' ')[0] || 'Specialist'}
-                                </span>
-                              </div>
-                              <span className="text-[11px] text-slate-500 font-medium block">
-                                {doc.specialization} • {doc.hospital}
-                              </span>
-                            </div>
-                          </div>
-                          <span className="text-[10px] font-mono text-slate-400 font-semibold shrink-0">
-                            {doc.registrationNumber}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <p className="text-[10px] text-slate-400 italic">
-                  Only physicians officially registered with active medical council licenses are available for family consultations.
-                </p>
-              </div>
-
-              {/* Patient's Explanation & Symptoms (Chief Complaint) */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Explain What Happened to the Patient (Symptoms & Duration)
-                </label>
+                <label className={labelCls}>Reason / symptoms (optional)</label>
                 <textarea
                   rows={3}
-                  required
-                  placeholder="e.g. Experiencing shortness of breath after climbing stairs, dizziness in morning hours for past 3 days. Morning fasting glucose 118 mg/dL."
-                  className="w-full p-3.5 rounded-xl bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008985] font-medium resize-none"
-                  value={formData.chiefComplaint}
-                  onChange={(e) => setFormData({ ...formData, chiefComplaint: e.target.value })}
+                  maxLength={2000}
+                  className={inputCls}
+                  placeholder="What should the doctor look at?"
+                  value={form.chiefComplaint}
+                  onChange={(e) => setForm({ ...form, chiefComplaint: e.target.value })}
                 />
               </div>
 
-              {/* Selective Document Privacy Checkboxes */}
-              <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Selective Document Privacy (Choose files to disclose)
-                  </label>
-                  <span className="text-[10px] text-slate-400">Unselected files stay hidden</span>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelCls}>Urgency</label>
+                  <select className={inputCls} value={form.urgency} onChange={(e) => setForm({ ...form, urgency: e.target.value })}>
+                    <option value="routine">Routine</option>
+                    <option value="follow_up">Follow-up</option>
+                    <option value="urgent">Urgent</option>
+                  </select>
                 </div>
-
-                <div className="space-y-2">
-                  {SAMPLE_FAMILY_DOCUMENTS.map((doc) => {
-                    const isChecked = formData.selectedDocIds.includes(doc._id);
-                    return (
-                      <label
-                        key={doc._id}
-                        className={`p-3 rounded-xl flex items-center justify-between cursor-pointer transition-all ${
-                          isChecked
-                            ? 'bg-[#E6F7F3] border border-[#00A896]'
-                            : 'bg-slate-50 hover:bg-slate-100 border border-transparent'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => handleToggleDoc(doc._id)}
-                            className="rounded text-[#008985] focus:ring-[#008985]"
-                          />
-                          <div>
-                            <span className="text-xs font-bold text-slate-900 block">{doc.title}</span>
-                            <span className="text-[10px] text-slate-500">
-                              {doc.category} • {doc.recordDate}
-                            </span>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-semibold text-slate-400">{doc.fileSize}</span>
-                      </label>
-                    );
-                  })}
+                <div>
+                  <label className={labelCls}>Access lasts</label>
+                  <select
+                    className={inputCls}
+                    value={form.validityHours}
+                    onChange={(e) => setForm({ ...form, validityHours: Number(e.target.value) })}
+                  >
+                    {VALIDITY.map(([h, label]) => (
+                      <option key={h} value={h}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
+              {form.urgency === 'urgent' && (
+                <p className="text-xs text-rose-700 font-semibold">For a medical emergency, call 112. Do not wait for a reply here.</p>
+              )}
 
-              {/* Submit Buttons */}
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              {formError && <div className="px-3 py-2 rounded-xl bg-rose-50 text-rose-800 text-sm font-semibold">{formError}</div>}
+
+              <div className="flex justify-end gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                  onClick={() => setShowForm(false)}
+                  className="px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800 rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-[#013A40] hover:bg-[#024D55] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                  disabled={saving}
+                  className="px-5 py-2.5 text-sm font-semibold bg-brand-900 hover:bg-brand-800 disabled:opacity-60 text-white rounded-xl cursor-pointer"
                 >
-                  <Share2 className="w-4 h-4 text-[#00A896]" />
-                  <span>Transmit Consultation Request</span>
+                  {saving ? 'Sharing…' : 'Share'}
                 </button>
               </div>
-
             </form>
           </div>
         </div>
       )}
-
     </div>
   );
 }
